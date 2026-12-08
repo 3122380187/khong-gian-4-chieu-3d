@@ -1,0 +1,3464 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c6b58'/%3E%3Cpolygon points='16,4 27,10 27,22 16,28 5,22 5,10' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='none' stroke='%23ebb04b' stroke-width='2'/%3E%3C/svg%3E" />
+  <title>Không Gian 4 Chiều 3D: Giải Thích Kiểu Feynman &amp; Phòng Thí Nghiệm Tương Tác</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --bg-elev: #ffffff;
+      --bg-subtle: #edece4;
+      --bg-stage: #e7e5d9;
+      --ink: #16181b;
+      --ink-body: #323942;
+      --ink-muted: #58616c;
+      --border: #dcdad0;
+      --border-strong: #bdbab0;
+      --accent: #0c6b58;
+      --accent-hover: #085243;
+      --accent-soft: #dcefe9;
+      --accent-ink: #064236;
+      --amber: #945300;
+      --amber-soft: #faefd7;
+      --depth-near: #d9820b;
+      --depth-far: #0c6b58;
+      --canvas-hud: rgba(246, 245, 240, 0.91);
+      --shadow-md: 0 12px 28px rgba(20, 24, 28, 0.07);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --base-size: 16px;
+      --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-serif: "Newsreader", Georgia, serif;
+      --fs-h2: 1.55rem;
+      --fs-body: 1rem;
+      --fs-sm: 0.86rem;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0e1116;
+      --bg-elev: #161b23;
+      --bg-subtle: #1e2531;
+      --bg-stage: #0a0d12;
+      --ink: #eff3f8;
+      --ink-body: #c7d0dc;
+      --ink-muted: #929ead;
+      --border: #26303f;
+      --border-strong: #39465a;
+      --accent: #3ec4a7;
+      --accent-hover: #5ad3b8;
+      --accent-soft: #13312b;
+      --accent-ink: #89eed7;
+      --amber: #ebb04b;
+      --amber-soft: #302410;
+      --depth-near: #ebb04b;
+      --depth-far: #3ec4a7;
+      --canvas-hud: rgba(14, 17, 22, 0.88);
+      --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      font-size: var(--base-size);
+      scroll-behavior: smooth;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: var(--fs-body);
+      line-height: 1.68;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3 { text-wrap: balance; }
+    p, li { text-wrap: pretty; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input, select {
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      touch-action: manipulation;
+    }
+    :focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Accessibility Skip Link */
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -56px;
+      z-index: 100;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: var(--fs-sm);
+      transition: top 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="dark"] .skip-link { color: #061814; }
+    .skip-link:focus { top: 10px; }
+
+    section[id] { scroll-margin-top: 76px; }
+
+    /* Single-line sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 8px 24px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 1.22rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      color: var(--ink-body);
+      white-space: nowrap;
+      transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elev);
+      overflow: hidden;
+    }
+    .seg-btn {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--ink-body);
+      min-height: 38px;
+      min-width: 38px;
+      padding: 6px 12px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+    .seg-btn:hover { background: var(--bg-subtle); color: var(--ink); }
+    .seg-btn:active { transform: translateY(1px); }
+    .seg-btn.active { background: var(--accent-soft); color: var(--accent-ink); }
+
+    .page-wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 24px 88px;
+    }
+
+    /* Opening Feynman Lead */
+    .lead-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 24px;
+      margin-bottom: 20px;
+    }
+    .lead-header h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.95rem, 3.3vw, 2.85rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 10px;
+      max-width: 26ch;
+    }
+    .lead-header p {
+      margin: 0;
+      color: var(--ink-body);
+      font-size: var(--fs-body);
+      max-width: 65ch;
+    }
+    .source-anchor {
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+      text-align: right;
+      line-height: 1.6;
+    }
+    .source-anchor a { font-weight: 600; }
+
+    /* WAI-ARIA Connected Lab Tablist */
+    .lab-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-elev);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .lab-tab {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--ink-body);
+      min-height: 64px;
+      padding: 12px 16px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      position: relative;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lab-tab + .lab-tab { border-left: 1px solid var(--border); }
+    .lab-tab:hover { background: var(--bg-subtle); color: var(--ink); }
+    .lab-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      box-shadow: inset 0 -3px 0 var(--accent);
+    }
+    .lab-tab strong {
+      font-size: var(--fs-body);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .lab-tab span {
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+    }
+    .lab-tab.active span {
+      color: var(--accent-ink);
+    }
+
+    /* Main 3D Stage + Feynman Inspector Grid */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.78fr) minmax(340px, 1fr);
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 48px;
+    }
+    .stage-shell {
+      position: relative;
+      min-height: 600px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-stage);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+    #webgl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 600px;
+      cursor: grab;
+      touch-action: none;
+    }
+    #webgl-canvas:active { cursor: grabbing; }
+
+    /* Overlay readouts inside 3D canvas */
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .hud-readout {
+      background: var(--canvas-hud);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      max-width: 460px;
+    }
+    .hud-readout strong {
+      display: block;
+      font-size: var(--fs-body);
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    .hud-readout div {
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+    }
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .hud-btn {
+      cursor: pointer;
+      min-height: 40px;
+      border: 1px solid var(--border-strong);
+      background: var(--canvas-hud);
+      backdrop-filter: blur(10px);
+      color: var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hud-btn:hover {
+      background: var(--bg-elev);
+      border-color: var(--accent);
+    }
+    .hud-btn:active { transform: translateY(1px); }
+
+    /* Flatland 2D + 1D retina mini-viewport */
+    .flatland-pip {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      width: 226px;
+      background: var(--canvas-hud);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: none;
+      pointer-events: none;
+    }
+    .flatland-pip.visible { display: block; }
+    .flatland-pip-title {
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    #flatland-2d-canvas {
+      display: block;
+      width: 204px;
+      height: 150px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    /* Non-color-only 4D Depth Scale Legend + Controls Hint */
+    .hud-bottom-right {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .depth-legend {
+      background: var(--canvas-hud);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+    }
+    .depth-bar {
+      width: 56px;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--depth-far), var(--depth-near));
+      border: 1px solid var(--border-strong);
+    }
+    .hud-hint {
+      background: var(--canvas-hud);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+    }
+
+    /* Right Feynman Inspector Panel */
+    .inspector {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .chapter-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .step-nav-btn {
+      cursor: pointer;
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink-body);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .step-nav-btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      color: var(--ink);
+    }
+    .step-nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .step-indicator {
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .inspector h2 {
+      font-family: var(--font-serif);
+      font-size: var(--fs-h2);
+      line-height: 1.2;
+      margin: 0 0 8px;
+    }
+    .inspector-desc {
+      margin: 0 0 12px;
+      font-size: var(--fs-body);
+      color: var(--ink-body);
+    }
+    .feynman-try {
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin-bottom: 16px;
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+    }
+    .feynman-try strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ctrl-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ctrl-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: var(--fs-sm);
+    }
+    .ctrl-label-row label {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .ctrl-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Tactile 44px touch-friendly range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 36px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-elev);
+      margin-top: -9px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-elev);
+    }
+
+    select.ctrl-select {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: var(--fs-sm);
+      font-weight: 500;
+    }
+    .full-seg {
+      display: flex;
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .full-seg button {
+      flex: 1;
+      cursor: pointer;
+      min-height: 40px;
+      border: none;
+      background: transparent;
+      color: var(--ink-body);
+      padding: 8px 8px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .full-seg button + button { border-left: 1px solid var(--border); }
+    .full-seg button:hover { background: var(--bg-subtle); color: var(--ink); }
+    .full-seg button.active { background: var(--accent-soft); color: var(--accent-ink); }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 42px;
+      padding: 6px 0;
+      border-top: 1px solid var(--border);
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+    }
+    .switch-row label { cursor: pointer; flex: 1; }
+    .switch-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .primary-action-btn {
+      cursor: pointer;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: var(--fs-body);
+      font-weight: 700;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="dark"] .primary-action-btn { color: #061814; }
+    .primary-action-btn:hover { background: var(--accent-hover); }
+    .primary-action-btn:active { transform: translateY(1px); }
+
+    .video-quote-box {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .video-quote-box p {
+      margin: 0 0 6px;
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+      font-style: italic;
+    }
+    .video-quote-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+    }
+
+    /* Editorial Sections Below Fold (Asymmetric & Divider-driven, Zero Stock Card Grids) */
+    .content-section {
+      padding-top: 44px;
+      margin-top: 44px;
+      border-top: 1px solid var(--border);
+    }
+    .section-head {
+      margin-bottom: 28px;
+    }
+    .section-head h2 {
+      font-family: var(--font-serif);
+      font-size: var(--fs-h2);
+      line-height: 1.2;
+      margin: 0 0 8px;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--ink-body);
+      max-width: 65ch;
+      font-size: var(--fs-body);
+    }
+
+    /* 4-Act Editorial Syllabus (Replaces uniform 13-card grid) */
+    .acts-container {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .act-row {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.65fr);
+      gap: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .act-row:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+    .act-intro h3 {
+      margin: 0 0 6px;
+      font-size: var(--fs-body);
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .act-intro p {
+      margin: 0;
+      font-size: var(--fs-body);
+      color: var(--ink-body);
+    }
+    .act-chapters {
+      display: flex;
+      flex-direction: column;
+    }
+    .syllabus-item {
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-top: 1px solid var(--border);
+      padding: 14px 12px;
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: baseline;
+      border-radius: var(--radius-sm);
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .syllabus-item:first-child { border-top: none; }
+    .syllabus-item:hover { background: var(--bg-elev); }
+    .syllabus-item.active {
+      background: var(--accent-soft);
+    }
+    .syl-time {
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .syllabus-item.active .syl-time { color: var(--accent-ink); }
+    .syl-body strong {
+      display: block;
+      font-size: var(--fs-body);
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+    .syl-body span {
+      display: block;
+      font-size: var(--fs-sm);
+      color: var(--ink-body);
+      line-height: 1.55;
+    }
+    .syl-action {
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Feynman Q&A Comparison & Kip Thorne Split */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(300px, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-elev);
+    }
+    table.comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--fs-sm);
+    }
+    .comp-table th, .comp-table td {
+      text-align: left;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .comp-table thead th {
+      background: var(--bg-subtle);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .comp-table tbody tr:last-child td { border-bottom: none; }
+
+    .thorne-list {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+    }
+    .thorne-list h3 {
+      font-size: var(--fs-body);
+      font-weight: 700;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+    .thorne-item {
+      padding: 13px 0;
+      border-top: 1px solid var(--border);
+    }
+    .thorne-item:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+    .thorne-item strong {
+      display: block;
+      font-size: var(--fs-body);
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .thorne-item p {
+      margin: 0;
+      font-size: var(--fs-body);
+      color: var(--ink-body);
+    }
+
+    /* Full Transcript Reader & Feynman Summaries */
+    .transcript-toolbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.5fr) minmax(200px, 1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: var(--fs-body);
+    }
+    .copy-btn {
+      cursor: pointer;
+      min-height: 42px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="dark"] .copy-btn { color: #061814; }
+    .copy-btn:hover { background: var(--accent-hover); }
+
+    .transcript-stats {
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .empty-state {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 36px 24px;
+      text-align: center;
+    }
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-size: var(--fs-body);
+      color: var(--ink);
+    }
+    .empty-state p {
+      margin: 0 auto 16px;
+      max-width: 48ch;
+      font-size: var(--fs-body);
+      color: var(--ink-body);
+    }
+
+    .transcript-chapters {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tr-chapter {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+    }
+    .tr-chapter-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tr-chapter-head h3 {
+      margin: 0;
+      font-size: var(--fs-body);
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .tr-chapter-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: var(--fs-sm);
+    }
+    .tr-link-btn {
+      cursor: pointer;
+      min-height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      padding: 4px 2px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+    }
+    .tr-link-btn:hover { text-decoration: underline; }
+
+    .tr-feynman-note {
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--amber);
+      padding: 10px 14px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin: 0 0 14px;
+      max-width: 65ch;
+      font-size: var(--fs-body);
+      color: var(--ink);
+    }
+    .tr-prose {
+      margin: 0;
+      color: var(--ink-body);
+      font-size: var(--fs-body);
+      max-width: 65ch;
+      line-height: 1.74;
+    }
+    .tr-cues {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tr-cue-row {
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr);
+      gap: 12px;
+      font-size: var(--fs-body);
+      color: var(--ink-body);
+      max-width: 68ch;
+    }
+    .tr-cue-time {
+      font-size: var(--fs-sm);
+      color: var(--accent);
+      font-weight: 600;
+      padding-top: 2px;
+    }
+    mark.hl {
+      background: var(--amber-soft);
+      color: var(--ink);
+      padding: 0 3px;
+      border-radius: 3px;
+    }
+
+    .page-footer {
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 1060px) {
+      .lead-header { grid-template-columns: 1fr; }
+      .source-anchor { text-align: left; }
+      .workbench { grid-template-columns: 1fr; }
+      .stage-shell, #webgl-canvas { min-height: 480px; }
+      .lab-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lab-tab { border-bottom: 1px solid var(--border); }
+      .act-row { grid-template-columns: 1fr; gap: 14px; }
+      .split-layout { grid-template-columns: 1fr; }
+      .transcript-toolbar { grid-template-columns: 1fr 1fr; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .page-wrap { padding: 16px 14px 56px; }
+      .topbar-inner { padding: 8px 14px; }
+      .brand-title { display: none; }
+      .lab-tabs { grid-template-columns: 1fr; }
+      .lab-tab + .lab-tab { border-left: none; }
+      .stage-shell, #webgl-canvas { min-height: 420px; }
+      .hud-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .hud-hint { display: none; }
+      .flatland-pip {
+        width: 160px;
+        padding: 7px;
+      }
+      #flatland-2d-canvas {
+        width: 144px;
+        height: 106px;
+      }
+      .syllabus-item {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+      .transcript-toolbar { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .skip-link, .seg-btn, .lab-tab, .hud-btn, .full-seg button, .syllabus-item, .copy-btn, .primary-action-btn, .step-nav-btn, input[type="range"]::-webkit-slider-thumb {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#stage-section">Chuyển thẳng tới phòng thí nghiệm 3D</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-cluster">
+        <a class="back-link" href="https://www.youtube.com/watch?v=TjCUWLHHm2M" target="_blank" rel="noopener">↗ Video gốc Lumbrasm</a>
+        <span class="brand-title">Không Gian 4 Chiều 3D</span>
+      </div>
+      <nav class="nav-links" aria-label="Điều hướng nội dung">
+        <a href="#stage-section">Phòng thí nghiệm 3D</a>
+        <a href="#chapters-map">Lộ trình 4 hồi</a>
+        <a href="#comparison-section">Giải mã kiểu Feynman</a>
+        <a href="#transcript-section">Transcript gốc (455 câu)</a>
+      </nav>
+      <div class="top-controls">
+        <div class="seg-group" role="group" aria-label="Chỉnh cỡ chữ">
+          <button class="seg-btn" type="button" data-font="15" aria-label="Chữ nhỏ">A-</button>
+          <button class="seg-btn active" type="button" data-font="16" aria-label="Chữ vừa">A</button>
+          <button class="seg-btn" type="button" data-font="17.5" aria-label="Chữ lớn">A+</button>
+        </div>
+        <div class="seg-group">
+          <button class="seg-btn" type="button" id="theme-toggle" aria-label="Đổi giao diện Sáng hoặc Tối">Sáng</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <section id="stage-section">
+      <div class="lead-header">
+        <div>
+          <h1>Không ai chỉ tay được về chiều thứ tư, nhưng bạn sắp tự tay xoay nó</h1>
+          <p>Đừng cố vặn não vẽ thêm một hướng vuông góc với dài, rộng và cao, vì mắt người không tiến hóa để làm việc đó. Mẹo của các nhà vật lý đơn giản hơn nhiều: lùi xuống mặt giấy hai chiều để xem cái bóng đánh lừa đôi mắt thế nào, rồi bê nguyên mánh đó lên không gian bốn chiều.</p>
+        </div>
+        <div class="source-anchor">
+          Dựa trên video của <a href="https://www.youtube.com/watch?v=TjCUWLHHm2M" target="_blank" rel="noopener">Lumbrasm (23:46 · 13 chương)</a><br />
+          Tệp Markdown: <a href="./khong-gian-4-chieu-interstellar-transcript.md">khong-gian-4-chieu-interstellar-transcript.md</a>
+        </div>
+      </div>
+
+      <div class="lab-tabs" role="tablist" aria-label="Năm phòng thí nghiệm hình học 4 chiều">
+        <button class="lab-tab active" id="tab-tesseract" type="button" role="tab" aria-selected="true" aria-controls="lab-workbench" tabindex="0" data-lab="tesseract">
+          <strong>Cái bóng Tesseract</strong>
+          <span>Hai hộp lồng nhau &amp; mở két kín</span>
+        </button>
+        <button class="lab-tab" id="tab-extrude" type="button" role="tab" aria-selected="false" aria-controls="lab-workbench" tabindex="-1" data-lab="extrude">
+          <strong>Nhân đôi từ 0D lên 4D</strong>
+          <span>Từ một hạt phấn tới 16 đỉnh</span>
+        </button>
+        <button class="lab-tab" id="tab-flatland" type="button" role="tab" aria-selected="false" aria-controls="lab-workbench" tabindex="-1" data-lab="flatland">
+          <strong>Mánh lùi về Xứ Phẳng</strong>
+          <span>Khi quả cầu lọt qua trang giấy</span>
+        </button>
+        <button class="lab-tab" id="tab-slice4d" type="button" role="tab" aria-selected="false" aria-controls="lab-workbench" tabindex="-1" data-lab="slice4d">
+          <strong>Vật 4D bay qua phòng</strong>
+          <span>Chóp nhọn hóa kim cương 8 mặt</span>
+        </button>
+        <button class="lab-tab" id="tab-physics" type="button" role="tab" aria-selected="false" aria-controls="lab-workbench" tabindex="-1" data-lab="physics">
+          <strong>Interstellar &amp; Đời thực</strong>
+          <span>Đồng hồ Murph, nón sáng &amp; ống cáp</span>
+        </button>
+      </div>
+
+      <div class="workbench" id="lab-workbench" role="tabpanel" aria-labelledby="tab-tesseract">
+        <div class="stage-shell">
+          <canvas id="webgl-canvas" tabindex="0" role="img" aria-label="Mô phỏng 3D siêu lập phương Tesseract. Dùng chuột kéo hoặc phím mũi tên để xoay góc nhìn, phím cộng trừ để thu phóng."></canvas>
+
+          <div class="hud-top">
+            <div class="hud-readout" id="hud-readout" aria-live="off">
+              <strong id="hud-title">Cái bóng 3D của khối Tesseract cứng</strong>
+              <div id="hud-formula">16 đỉnh · 32 cạnh dài bằng hệt nhau trong 4D</div>
+            </div>
+            <div class="hud-actions">
+              <button class="hud-btn" type="button" id="btn-play-toggle">Tạm dừng</button>
+              <button class="hud-btn" type="button" id="btn-reset-cam">Đặt lại góc nhìn</button>
+            </div>
+          </div>
+
+          <div class="flatland-pip" id="flatland-pip">
+            <div class="flatland-pip-title">Tầm nhìn trên mặt giấy của Hình Vuông</div>
+            <canvas id="flatland-2d-canvas" width="408" height="300"></canvas>
+          </div>
+
+          <div class="hud-bottom-right">
+            <div class="depth-legend" id="depth-legend">
+              <span>Xa (-w)</span>
+              <span class="depth-bar" aria-hidden="true"></span>
+              <span>Gần (+w)</span>
+            </div>
+            <div class="hud-hint">Kéo chuột hoặc bấm phím mũi tên để xoay 3D</div>
+          </div>
+        </div>
+
+        <aside class="inspector" aria-label="Giải thích Feynman và thanh trượt điều khiển">
+          <div>
+            <div class="chapter-stepper">
+              <button class="step-nav-btn" type="button" id="btn-prev-ch">← Chương trước</button>
+              <span class="step-indicator" id="step-indicator">Chương 6 / 13</span>
+              <button class="step-nav-btn" type="button" id="btn-next-ch">Chương tiếp →</button>
+            </div>
+
+            <h2 id="insp-title">Tại sao trông nó như hộp nhỏ nhốt trong hộp to?</h2>
+            <p class="inspector-desc" id="insp-desc">Hãy nhìn dọc một hành lang: cánh cửa ở cuối hành lang trông bé tí và nằm lọt thỏm bên trong khung cửa ngay trước mặt bạn. Khối lập phương nhỏ ở giữa kia không hề bé hơn chút nào, nó chỉ đang đứng xa bạn hơn ở hướng thứ tư w!</p>
+            <div class="feynman-try" id="insp-try">
+              <strong>Thử ngay:</strong> Kéo thanh <em>Góc xoay mặt phẳng XW</em> bên dưới. Bạn sẽ thấy hộp nhỏ chui ra ngoài nuốt lại hộp lớn, dù không một thanh sắt nào của khối 4D bị uốn cong hay co giãn!
+            </div>
+
+            <div class="control-stack" id="control-mount"></div>
+          </div>
+
+          <div class="video-quote-box">
+            <p id="insp-quote">"Trong bốn chiều, mọi khối của Tesseract đều bằng nhau, không khối nào to hơn hay đặc biệt hơn. Chỉ có cái bóng ba chiều của nó là méo đi."</p>
+            <div class="video-quote-meta">
+              <span id="insp-chapter">Trích Chương 6 · 09:36 - 11:37</span>
+              <a id="insp-yt-link" href="https://www.youtube.com/watch?v=TjCUWLHHm2M&t=576s" target="_blank" rel="noopener">Mở đúng giây trên YouTube ↗</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="content-section" id="chapters-map">
+      <div class="section-head">
+        <h2>Lộ trình 13 Chương kể lại theo 4 Hồi tư duy Feynman</h2>
+        <p>Thay vì học thuộc công thức, hãy đi từng bậc thang trực giác giống hệt cách video dẫn dắt. Chạm vào bất kỳ chương nào để nạp ngay thí nghiệm 3D của đoạn đó lên sân khấu phía trên.</p>
+      </div>
+      <div class="acts-container" id="acts-mount"></div>
+    </section>
+
+    <section class="content-section" id="comparison-section">
+      <div class="section-head">
+        <h2>Bốn sự nhầm lẫn kinh điển được gỡ rối thật gọn</h2>
+        <p>Người xem phim khoa học viễn tưởng rất hay đánh đồng chữ "chiều thứ tư" làm một. Thực ra các nhà toán học, Einstein, đạo diễn Christopher Nolan và các nhà lý thuyết dây đang nói về bốn thứ hoàn toàn khác nhau.</p>
+      </div>
+
+      <div class="split-layout">
+        <div class="table-scroll">
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Khi ai đó nói "Chiều thứ tư"...</th>
+                <th>Luật chơi toán học</th>
+                <th>Hình dung đời thường kiểu Feynman</th>
+                <th>Thực nghiệm nói gì?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Chiều không gian thứ tư</strong><br />(Tesseract, Xứ Phẳng)</td>
+                <td><code>Δd² = Δx² + Δy² + Δz² + Δw²</code><br />(Bốn hướng bình đẳng)</td>
+                <td>Như thêm một hướng "trên-dưới" cho sinh vật sống trên mặt giấy: xoay tự do, lấy đồ khỏi hộp kín không cần mở nắp.</td>
+                <td>Toán học trơn tru từ thế kỷ 19, nhưng chưa ai từng đo được một chiều không gian rộng lớn thứ tư.</td>
+              </tr>
+              <tr>
+                <td><strong>Thời gian trong Không-thời gian</strong><br />(Minkowski 1908, Einstein)</td>
+                <td><code>Δs² = Δx² + Δy² + Δz² - c²Δt²</code><br />(Riêng thời gian mang dấu trừ)</td>
+                <td>Dấu trừ dựng lên hàng rào Nón ánh sáng: bạn lùi xe về ngã tư cũ được, chứ không thể quay đầu xe về chiều hôm qua.</td>
+                <td>Đúng tuyệt đối trong mọi phép đo đồng hồ nguyên tử, vệ tinh GPS và ảnh chụp bóng hố đen.</td>
+              </tr>
+              <tr>
+                <td><strong>Khối Tesseract ở Interstellar</strong><br />(Phòng ngủ của Murph)</td>
+                <td>Xếp từng khoảnh khắc <code>t₁, t₂, t₃...</code> thành các ô phòng liền kề</td>
+                <td>Giống như trải một cuộn phim nhựa ra sàn nhà để Cooper đi bộ từ khung hình lúc con gái còn nhỏ sang khung hình 10 năm sau.</td>
+                <td>Phép ẩn dụ điện ảnh tuyệt đẹp để mắt người nhìn thấy thời gian trên màn bạc, chưa có cơ sở vật lý thực.</td>
+              </tr>
+              <tr>
+                <td><strong>Chiều không gian cuộn siêu vi</strong><br />(Kaluza-Klein 5D, Dây 10D)</td>
+                <td><code>1 thời gian + 3 chiều lớn + 6 chiều cuộn Calabi-Yau</code></td>
+                <td>Sợi dây cáp nhìn từ xa tưởng là đường chỉ 1 chiều, nhưng con kiến bò sát mặt cáp lại đi vòng tròn quanh ống được.</td>
+                <td>Cân xoắn đo khe hở <code>52 µm</code> (mỏng hơn sợi tóc) và máy gia tốc LHC vẫn thấy lực hút giảm đúng 4 lần khi xa gấp đôi.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="thorne-list">
+          <h3>Ba ngăn kéo sự thật của cố vấn Kip Thorne (Chương 10)</h3>
+          <div class="thorne-item">
+            <strong>Ngăn 1: Sự thật vật lý đã cân đo</strong>
+            <p>Hố đen Gargantua có thật ngoài vũ trụ, và chuyện đồng hồ chạy chậm lại khi đứng gần vật siêu nặng là sự thật 100% mà điện thoại GPS của bạn phải hiệu chỉnh mỗi ngày.</p>
+          </div>
+          <div class="thorne-item">
+            <strong>Ngăn 2: Phỏng đoán có lý lẽ toán học</strong>
+            <p>Ý tưởng toàn bộ vũ trụ ba chiều của ta chỉ là một tấm màng mỏng trôi trong không gian bốn chiều bao ngoài, nơi ánh sáng bị nhốt lại còn riêng lực hấp dẫn rò rỉ ra được.</p>
+          </div>
+          <div class="thorne-item">
+            <strong>Ngăn 3: Phép màu dành riêng cho kịch bản phim</strong>
+            <p>Cảnh loài người tương lai đóng sẵn mê cung căn phòng lặp lại bên trong hố đen để Cooper gõ kim đồng hồ gửi công thức lượng tử ngược về quá khứ cho con gái.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content-section" id="transcript-section">
+      <div class="section-head">
+        <h2>Toàn Văn Văn Bản Trích Xuất từ Video ( Kèm Tóm Tắt Feynman )</h2>
+        <p>Giữ nguyên vẹn 100% lời thoại gốc tiếng Việt đã trích xuất (455 câu qua 13 chương), bổ sung thêm hộp tóm tắt trực giác Feynman ở đầu mỗi chương để bạn vừa nắm ý cốt lõi trong 10 giây vừa tra cứu nguyên văn từng mốc giờ.</p>
+      </div>
+
+      <div class="transcript-toolbar">
+        <input class="search-input" id="tr-search" type="search" placeholder="Tìm từ khóa: Pythagoras, Hình Vuông, mặt sáu cạnh, hộp kín, Murph, 52 micro mét..." aria-label="Tìm từ khóa trong 455 câu thoại" />
+        <select class="ctrl-select" id="tr-chapter-filter" aria-label="Lọc theo chương video">
+          <option value="all">Tất cả 13 chương (00:00 - 23:46)</option>
+        </select>
+        <div class="seg-group" role="group" aria-label="Chế độ xem văn bản">
+          <button class="seg-btn active" type="button" data-trmode="prose">Đoạn văn</button>
+          <button class="seg-btn" type="button" data-trmode="cues">Mốc giờ</button>
+        </div>
+        <button class="copy-btn" type="button" id="btn-copy-all">Sao chép văn bản</button>
+      </div>
+
+      <div class="transcript-stats" id="tr-stats" role="status" aria-live="polite">Đang hiển thị đủ 13 chương (455 câu thoại gốc).</div>
+      <div class="transcript-chapters" id="tr-mount"></div>
+    </section>
+
+    <footer class="page-footer">
+      <div>Biên tập theo phương pháp Feynman dựa trên transcript gốc video <em>Interstellar Đã Mô Tả Chiều Không Gian Thứ 4 Như Thế Nào?</em> (Lumbrasm).</div>
+      <div><a href="https://github.com/3122380187/khong-gian-4-chieu-3d" target="_blank" rel="noopener">Mã nguồn GitHub</a> · Đồ họa 3D Three.js WebGL chạy cục bộ 100% offline</div>
+    </footer>
+  </main>
+
+  <script id="transcript-data" type="application/json">[{"i":1,"t":"Mở đầu: căn phòng lặp lại vô số lần","s":0,"e":93,"sl":"00:00","el":"01:33","act":1,"f":"Trong phim Interstellar, Cooper trôi giữa hàng nghìn bản sao phòng ngủ của con gái, mỗi ô là một ngày khác nhau. Điện ảnh đã biến thời gian thành một dãy hành lang đi bộ được, nhưng muốn hiểu chiều không gian thứ tư thật sự là gì, ta phải quay về chính đôi mắt của mình trước.","p":{"act":1,"lab":"physics","sub":"murph","label":"Hành lang phòng ngủ Murph","feynman":"Trong phim Interstellar, Cooper trôi giữa hàng nghìn bản sao phòng ngủ của con gái, mỗi ô là một ngày khác nhau. Điện ảnh đã biến thời gian thành một dãy hành lang đi bộ được, nhưng muốn hiểu chiều không gian thứ tư thật sự là gì, ta phải quay về chính đôi mắt của mình trước."},"c":[[5.5,"Một người đàn ông lơ lửng phía sau phòng ngủ của con gái mình."],[9.1,"Căn phòng ấy lặp lại quanh anh thành vô số ô,"],[11.5,"mỗi ô là một khoảnh khắc khác."],[14.4,"Đó là cảnh trong một bộ phim khoa học viễn tưởng."],[17.2,"Giả sử mắt bạn thấy được thêm một chiều"],[19.3,"không gian nữa, ngoài dài, rộng và cao."],[22.7,"Khi đó, thế giới quanh bạn sẽ khác hẳn,"],[25.0,"hay vẫn là nó, chỉ được nhìn trọn vẹn hơn?"],[29.4,"Bộ phim là Interstellar, ra mắt năm 2014."],[33.8,"Trong phim, bão bụi và dịch bệnh cây trồng"],[35.9,"khiến Trái Đất cạn dần lương thực."],[38.5,"Cooper từng là phi công thử nghiệm của NASA, giờ phải làm nông."],[42.7,"Rồi một lỗ giun xuất hiện gần Sao Thổ."],[45.3,"Trong phim, đó là một lối tắt xuyên không gian,"],[47.8,"dẫn tới những hành tinh rất xa."],[50.8,"Cooper nhận lái tàu đi qua lỗ giun,"],[52.5,"tìm một hành tinh mới cho loài người."],[55.0,"Con gái anh, Murph, không muốn bố đi."],[57.4,"Anh vẫn đi, và hứa sẽ trở về."],[60.8,"Gần cuối phim, Cooper rơi vào một hố đen khổng lồ tên là Gargantua."],[65.4,"Anh thoát khỏi tàu, và thấy mình ở giữa những căn phòng lặp lại kia."],[70.8,"Căn phòng lặp lại ấy là hư cấu của điện ảnh."],[73.7,"Nhưng chiều không gian thứ tư thì"],[75.2,"các nhà toán học đã nghiên cứu từ thế kỷ 19."],[78.8,"Có thể nào không gian ba chiều quanh ta chỉ"],[80.8,"là một lát mỏng của một thế giới lớn hơn?"],[83.6,"Muốn hình dung điều đó, phải bắt đầu từ ba chiều quen thuộc."],[87.2,"Và ngay cả ba chiều, mắt bạn cũng chưa bao giờ nhìn thấy trọn vẹn."]]},{"i":2,"t":"Mắt ta thật ra thấy được mấy chiều?","s":93,"e":232,"sl":"01:33","el":"03:52","act":1,"f":"Số chiều chẳng có gì huyền bí: nó chỉ là bạn cần bao nhiêu con số để hẹn gặp một người. Trên sợi dây cần 1 số, trên mặt bàn cần 2, trong phòng cần 3 hướng vuông góc. Điều thú vị là võng mạc mắt bạn thực ra phẳng lì (2D): bạn chưa bao giờ nhìn trọn một vật 3D cùng lúc, mà não bạn tự đoán mặt sau từ cái bóng phẳng.","p":{"act":1,"lab":"extrude","dim":3.0,"label":"Từ chấm phấn đến căn phòng 3D","feynman":"Số chiều chẳng có gì huyền bí: nó chỉ là bạn cần bao nhiêu con số để hẹn gặp một người. Trên sợi dây cần 1 số, trên mặt bàn cần 2, trong phòng cần 3 hướng vuông góc. Điều thú vị là võng mạc mắt bạn thực ra phẳng lì (2D): bạn chưa bao giờ nhìn trọn một vật 3D cùng lúc, mà não bạn tự đoán mặt sau từ cái bóng phẳng."},"c":[[93.5,"Lấy một chấm sáng nằm trên một đường thẳng."],[95.7,"Nó chỉ đi được hai kiểu: tiến lên, hoặc lùi lại."],[99.4,"Muốn biết nó ở đâu, chỉ cần một con số."],[102.4,"Các nhà toán học gọi đó là thế giới một chiều."],[105.9,"Giờ cho chấm sáng rời khỏi đường thẳng, đi sang ngang."],[109.3,"Nó đang ở trên một mặt phẳng, có chiều dài và chiều rộng."],[112.8,"Muốn chỉ vị trí của nó, cần hai con số,"],[115.3,"như hàng và cột trên một bàn cờ."],[118.0,"Thêm một hướng nữa, đi lên hoặc đi xuống,"],[120.3,"là ta có không gian ba chiều mà bạn đang sống."],[123.4,"Mọi vị trí quanh bạn đều chỉ ra được bằng ba con số: dài, rộng, cao."],[129.1,"Ba hướng này có một điểm chung:"],[130.7,"mỗi hướng vuông góc với cả hai hướng kia."],[133.3,"Đi theo một hướng bao xa, vị trí theo hai hướng còn lại vẫn không đổi."],[137.4,"Số chiều là số hướng độc lập như thế."],[141.2,"Chiều không gian thứ tư sẽ là một hướng mới,"],[143.5,"vuông góc với cả dài, rộng và cao."],[146.3,"Không ai chỉ tay được về hướng đó."],[148.9,"Toán học thì không cần chỉ tay."],[151.0,"Nó chỉ thêm một con số thứ tư vào vị trí, thường gọi là w."],[155.2,"Khoảng cách giữa hai điểm vẫn tính như cũ, chỉ cộng thêm một số hạng."],[160.5,"Não ta không hình dung nổi hướng ấy,"],[162.2,"và lý do bắt đầu từ chính đôi mắt."],[164.8,"Phía sau mắt là võng mạc, một lớp tế bào mỏng cảm nhận ánh sáng."],[169.0,"Ánh sáng từ thế giới ba chiều rơi lên lớp mỏng ấy,"],[171.6,"thành một hình phẳng."],[173.5,"Cảm giác chiều sâu là do não dựng lại."],[176.1,"Hai mắt nhìn lệch nhau một chút,"],[177.8,"vật gần che vật xa, bóng đổ cho biết hình khối."],[181.8,"Nhìn Mặt Trăng, bạn chỉ thấy nửa mặt hướng về mình."],[185.0,"Mặt bên kia, và phần lõi bên trong,"],[187.1,"bạn chỉ biết nhờ suy luận và đo đạc."],[191.2,"Vì vậy, vài nét vẽ trên một tờ giấy vẫn"],[193.3,"làm bạn thấy một khối lập phương."],[195.5,"Hình vẽ ấy là hình chiếu hai chiều"],[197.1,"của một vật ba chiều, giống cái bóng của nó."],[200.3,"Não đọc được hình chiếu ấy nhờ cả đời bạn đã cầm,"],[203.0,"xoay, đi vòng quanh các vật ba chiều."],[205.8,"Với chiều thứ tư, ta chưa từng có một trải nghiệm nào như thế."],[210.2,"Thấy hình chiếu của một vật khác với thấy chính vật đó."],[213.3,"Mắt bạn chỉ nhận hình chiếu, còn hình khối phía sau là do não suy ra."],[218.9,"Vậy giả sử một vật bốn chiều thật sự ghé qua thế giới của ta."],[222.3,"Ta sẽ thấy gì?"],[224.1,"Năm 1884, một nhà văn đã tìm ra cách trả lời,"],[227.4,"bằng cách lùi xuống một chiều."]]},{"i":3,"t":"Sinh vật phẳng gặp quả cầu","s":232,"e":367,"sl":"03:52","el":"06:07","act":1,"f":"Không vẽ nổi chiều thứ tư? Hãy ăn gian bằng cách lùi xuống một bậc! Tưởng tượng anh bạn Hình Vuông sống bẹp dí trên mặt giấy. Khi một quả cầu 3D lọt qua trang giấy ngay giữa căn phòng khóa kín của anh ta, anh ta chỉ thấy một chấm tròn bỗng nở phình ra từ hư không (theo đúng định lý Pythagoras) rồi tóp lại và bốc hơi.","p":{"act":1,"lab":"flatland","shape":"sphere","label":"Quả cầu R=5 ghé thăm Xứ Phẳng","feynman":"Không vẽ nổi chiều thứ tư? Hãy ăn gian bằng cách lùi xuống một bậc! Tưởng tượng anh bạn Hình Vuông sống bẹp dí trên mặt giấy. Khi một quả cầu 3D lọt qua trang giấy ngay giữa căn phòng khóa kín của anh ta, anh ta chỉ thấy một chấm tròn bỗng nở phình ra từ hư không (theo đúng định lý Pythagoras) rồi tóp lại và bốc hơi."},"c":[[232.1,"Cuốn sách tên là Flatland, tức Xứ Phẳng."],[235.0,"Cư dân ở đó là những hình hình học,"],[237.0,"sống trên một mặt phẳng và không có bề dày."],[239.9,"Người kể chuyện là một Hình Vuông."],[242.2,"Với Hình Vuông, chỉ có trước, sau, trái và phải."],[246.0,"Hướng lên trên không tồn tại trong thế giới của nó."],[249.6,"Mắt của Hình Vuông cũng nằm trong mặt phẳng."],[252.1,"Nhìn một hình tròn hay một tam giác, nó chỉ thấy một đoạn thẳng."],[255.9,"Bạn nhận một hình phẳng của thế giới ba chiều."],[258.7,"Hình Vuông thì nhận một đường thẳng của thế giới hai chiều."],[263.1,"Một ngày, Xứ Phẳng có một vị khách từ"],[265.1,"không gian ba chiều: một quả cầu."],[267.8,"Nó đi thẳng từ trên xuống, xuyên qua mặt phẳng."],[271.2,"Lúc quả cầu vừa chạm mặt phẳng,"],[272.8,"Hình Vuông thấy một chấm nhỏ hiện ra từ hư không."],[275.9,"Không có cửa nào mở, không ai đi vào."],[279.3,"Quả cầu xuống tiếp, và chấm ấy nở thành một hình tròn, to dần."],[283.5,"Khi tâm quả cầu nằm đúng trên mặt phẳng,"],[285.5,"hình tròn lớn nhất, rộng bằng đường kính quả cầu."],[288.9,"Rồi hình tròn co lại thành một chấm, và biến mất."],[291.7,"Quả cầu không hề đổi hình dạng."],[294.0,"Chỉ có lát cắt của nó trên mặt phẳng là thay đổi."],[298.3,"Kích thước mỗi lát cắt tính được chính xác."],[300.7,"Lấy quả cầu bán kính 5 cm, tâm cách mặt phẳng 3 cm."],[305.2,"Lát cắt khi ấy là hình tròn bán kính 4 cm."],[308.6,"Đó là định lý Pythagoras:"],[309.9,"5 bình phương bằng 3 bình phương cộng 4 bình phương."],[313.9,"Với Hình Vuông, đó là một vật biết lớn lên, thu nhỏ, rồi tan biến."],[318.4,"Nó không có cách nào thấy toàn bộ quả cầu cùng một lúc."],[322.9,"Quả cầu còn làm được một việc mà Hình Vuông cho là không thể."],[326.7,"Nó hiện ra ngay giữa một căn phòng đóng kín."],[329.6,"Ở Xứ Phẳng, phòng kín là một hình khép kín, bốn bức tường liền nhau."],[333.8,"Quả cầu thì đi vào từ phía trên,"],[335.6,"hướng mà bốn bức tường không che được."],[338.7,"Từ phía trên mặt phẳng, quả cầu thấy cùng lúc bên"],[341.0,"trong mọi ngôi nhà ở Xứ Phẳng."],[343.2,"Nó thấy cả bên trong cơ thể của Hình Vuông."],[346.1,"Bạn cũng thấy như vậy khi nhìn xuống một bản vẽ:"],[348.7,"trọn mọi đường viền, và mọi thứ nằm bên trong chúng."],[352.1,"Không có tường nào che được tầm nhìn của bạn."],[355.3,"Lát cắt nào của quả cầu cũng tròn, nên nó dễ đoán."],[358.4,"Một vật có cạnh và góc thì khác."],[361.0,"Cùng một khối, đi qua theo hai cách,"],[363.0,"sẽ để lại hai câu chuyện khác hẳn nhau."]]},{"i":4,"t":"Khi khối lập phương đi qua Xứ Phẳng","s":367,"e":449,"sl":"06:07","el":"07:29","act":1,"f":"Cùng một cục xúc xắc cứng ngắc nhưng thả thẳng mặt đáy xuống giấy thì hiện ra hình vuông, còn nghiêng một góc nhọn cắm xuống trước thì cư dân mặt giấy lại thấy một tam giác bỗng biến hình thành lục giác sáu cạnh đều! Cái vật chẳng hề mềm đi, chỉ có lát cắt của nó đánh lừa người sống ở chiều thấp hơn.","p":{"act":1,"lab":"flatland","shape":"cubeVertex","label":"Khối lập phương chĩa góc qua mặt giấy","feynman":"Cùng một cục xúc xắc cứng ngắc nhưng thả thẳng mặt đáy xuống giấy thì hiện ra hình vuông, còn nghiêng một góc nhọn cắm xuống trước thì cư dân mặt giấy lại thấy một tam giác bỗng biến hình thành lục giác sáu cạnh đều! Cái vật chẳng hề mềm đi, chỉ có lát cắt của nó đánh lừa người sống ở chiều thấp hơn."},"c":[[368.0,"Cho một khối lập phương đi qua Xứ Phẳng, mặt đáy đi trước."],[371.4,"Hình Vuông thấy một hình vuông bỗng hiện ra, đúng bằng mặt đáy."],[375.4,"Khối lập phương đi xuống tiếp, nhưng hình vuông ấy không đổi chút nào."],[379.2,"Rồi nó biến mất, cũng đột ngột như lúc xuất hiện."],[383.1,"Giờ xoay khối lập phương, cho một đỉnh chĩa xuống trước."],[386.4,"Lần này, Hình Vuông thấy một chấm, rồi một tam giác nhỏ lớn dần."],[390.7,"Đi tới giữa khối, tam giác bị cắt mất ba góc,"],[393.4,"thành một hình sáu cạnh đều."],[395.5,"Rồi mọi thứ diễn ra ngược lại, về tam giác, về một chấm."],[400.3,"Vậy cùng một khối lập phương,"],[401.6,"Hình Vuông có thể thấy hai cảnh khác hẳn nhau."],[404.4,"Tất cả tuỳ vào cách khối ấy nghiêng khi đi qua."],[408.7,"Giờ đổi vai."],[410.1,"Bạn là Hình Vuông, và thế giới ba chiều của bạn"],[412.4,"là Xứ Phẳng của một không gian bốn chiều."],[415.7,"Một quả cầu bốn chiều, gọi là siêu cầu,"],[417.9,"đi xuyên qua không gian của bạn."],[420.2,"Bạn sẽ thấy một chấm sáng hiện ra giữa không trung."],[423.3,"Chấm ấy nở thành một quả cầu, to dần, rồi co lại và biến mất."],[427.7,"Quả cầu ấy không cần mở cửa, cũng không cần xuyên tường."],[431.2,"Nó đến và đi theo một hướng mà bạn không chỉ tay được."],[435.3,"Siêu cầu tròn trịa, lát cắt nào cũng giống nhau."],[438.4,"Muốn biết một vật bốn chiều có cạnh"],[440.0,"và góc trông thế nào, ta phải tự tay dựng nó."],[443.4,"Và cách dựng nó, bạn đã biết từ lâu, dù chưa từng để ý."]]},{"i":5,"t":"Dựng hình lập phương bốn chiều","s":449,"e":576,"sl":"07:29","el":"09:36","act":2,"f":"Mắt chịu thua rồi, nhưng phép nhân đôi thì không: kéo 1 điểm được đoạn thẳng 2 đỉnh; kéo ngang được hình vuông 4 đỉnh; nhấc lên được lập phương 8 đỉnh. Kéo khối lập phương đó thêm một lần nữa theo hướng thứ tư w, ta nắm chắc trong tay siêu lập phương Tesseract với 16 đỉnh, 32 cạnh và vỏ ngoài gồm đúng 8 khối lập phương dán vào nhau.","p":{"act":2,"lab":"extrude","dim":4.0,"label":"Kéo khối lập phương thành Tesseract","feynman":"Mắt chịu thua rồi, nhưng phép nhân đôi thì không: kéo 1 điểm được đoạn thẳng 2 đỉnh; kéo ngang được hình vuông 4 đỉnh; nhấc lên được lập phương 8 đỉnh. Kéo khối lập phương đó thêm một lần nữa theo hướng thứ tư w, ta nắm chắc trong tay siêu lập phương Tesseract với 16 đỉnh, 32 cạnh và vỏ ngoài gồm đúng 8 khối lập phương dán vào nhau."},"c":[[449.9,"Bắt đầu từ một chấm."],[451.3,"Nó không có chiều dài, không có bề rộng, chỉ là một vị trí."],[455.4,"Kéo chấm ấy đi một đoạn theo một hướng."],[457.8,"Vết nó để lại là một đoạn thẳng, có hai đầu mút."],[461.7,"Giờ kéo cả đoạn thẳng đi một đoạn bằng chính nó, theo hướng vuông góc."],[465.7,"Hai đầu mút vạch thành hai cạnh mới, và ta có một hình vuông."],[469.6,"Hình vuông có 4 đỉnh: 2 đỉnh của đoạn cũ, và 2 đỉnh của bản sao."],[474.8,"Làm lại một lần nữa."],[476.2,"Nhấc hình vuông lên theo hướng thứ ba,"],[478.0,"vuông góc với cả hai hướng trước."],[480.2,"Bốn đỉnh vạch thành bốn cạnh đứng,"],[481.9,"và hình vuông trở thành khối lập phương, với 8 đỉnh."],[485.4,"Mỗi lần kéo, số đỉnh nhân đôi: 1, rồi 2, rồi 4, rồi 8."],[490.7,"Vì mỗi lần như thế, ta giữ hình cũ và có thêm một bản sao của nó."],[496.4,"Bước tiếp theo, toán học làm được, còn mắt ta thì không."],[500.2,"Kéo cả khối lập phương theo hướng thứ tư,"],[502.2,"vuông góc với cả dài, rộng và cao."],[505.1,"Khối lập phương cũ ở lại."],[506.7,"Một bản sao của nó xuất hiện ở xa theo hướng thứ tư."],[510.2,"Mỗi đỉnh cũ nối với đỉnh tương ứng của bản sao bằng một cạnh mới."],[514.9,"Hình nhận được là hình lập phương bốn chiều,"],[517.0,"còn gọi là siêu lập phương, hay Tesseract."],[520.6,"Đếm đỉnh thì dễ: 8 đỉnh của khối cũ,"],[523.0,"cộng 8 đỉnh của bản sao, là 16 đỉnh."],[526.2,"Đếm cạnh cũng theo cách ấy."],[528.2,"Có 12 cạnh của khối cũ, 12 cạnh của bản sao, và 8 cạnh nối giữa chúng."],[533.4,"Tổng cộng là 32 cạnh."],[536.7,"Ở mỗi đầu đoạn thẳng có 1 cạnh."],[538.7,"Ở mỗi góc hình vuông, 2 cạnh gặp nhau."],[541.6,"Ở mỗi góc khối lập phương là 3."],[544.0,"Còn ở mỗi đỉnh của Tesseract, 4 cạnh gặp nhau,"],[546.6,"cạnh nào cũng vuông góc với ba cạnh còn lại."],[550.3,"Bề mặt của khối lập phương là 6 hình vuông."],[553.0,"Còn bề mặt của Tesseract là 8 khối lập phương,"],[555.4,"dán vào nhau qua từng mặt."],[557.9,"Hai trong số đó là khối cũ và bản sao."],[560.9,"Sáu khối còn lại sinh ra khi sáu mặt vuông"],[563.0,"của khối cũ bị kéo theo hướng thứ tư."],[566.6,"Mọi con số ấy đều tính được trên giấy."],[569.0,"Vẽ nó lên giấy thì khó hơn nhiều,"],[571.0,"vì tờ giấy chỉ có hai chiều, còn Tesseract có bốn."]]},{"i":6,"t":"Vì sao Tesseract như hai khối lồng nhau?","s":576,"e":697,"sl":"09:36","el":"11:37","act":2,"f":"Khi vẽ cục gạch 3D lên giấy, mặt sau nằm xa hơn nên trông nhỏ hơn và lọt vào giữa mặt trước. Tesseract cũng y hệt: khối lập phương nhỏ ở giữa chẳng hề bé hơn ai, nó chỉ đứng xa hơn ở chiều thứ tư! Khi xoay nó, cái bóng 3D lộn từ trong ra ngoài y như bóng tay trên tường, thậm chí xoay kép được hai mặt phẳng cùng lúc mà không cần trục đứng yên.","p":{"act":2,"lab":"tesseract","sub":"rotate","rotMode":"xw","label":"Bí mật hai khối lồng nhau & xoay kép","feynman":"Khi vẽ cục gạch 3D lên giấy, mặt sau nằm xa hơn nên trông nhỏ hơn và lọt vào giữa mặt trước. Tesseract cũng y hệt: khối lập phương nhỏ ở giữa chẳng hề bé hơn ai, nó chỉ đứng xa hơn ở chiều thứ tư! Khi xoay nó, cái bóng 3D lộn từ trong ra ngoài y như bóng tay trên tường, thậm chí xoay kép được hai mặt phẳng cùng lúc mà không cần trục đứng yên."},"c":[[576.8,"Nhìn thẳng vào một mặt của khối lập phương."],[579.4,"Mặt phía sau ở xa hơn, nên trông nhỏ hơn,"],[581.9,"và nằm lọt bên trong mặt trước."],[584.3,"Bốn nét chéo nối góc của hai mặt với nhau."],[587.1,"Hình vuông nhỏ không hề nhỏ hơn trong thực tế."],[589.5,"Nó chỉ ở xa hơn."],[591.4,"Bốn hình thang bao quanh nó cũng là"],[592.9,"những mặt vuông, bị phối cảnh làm méo."],[596.9,"Tesseract được vẽ theo đúng cách ấy, chỉ cao hơn một bậc."],[600.7,"Ta chiếu nó từ bốn chiều xuống ba chiều, rồi từ ba chiều lên màn hình."],[605.0,"Kết quả là hình quen thuộc nhất của nó."],[607.5,"Một khối lập phương nhỏ nằm trong một khối lớn,"],[609.7,"nối với nhau bằng 8 cạnh."],[612.4,"Khối nhỏ bên trong là bản sao ở xa hơn theo hướng thứ tư."],[616.4,"Nó trông nhỏ vì phối cảnh, cũng như mặt sau"],[618.6,"của khối lập phương trên tờ giấy."],[621.1,"Những khối méo bao quanh khối nhỏ cũng là khối lập phương."],[624.6,"Trong bốn chiều, mọi khối của Tesseract đều bằng nhau,"],[627.2,"không khối nào to hơn hay đặc biệt hơn."],[631.4,"Giờ cho Tesseract xoay trong bốn chiều."],[634.1,"Phép xoay này trộn một hướng quen thuộc,"],[635.9,"chẳng hạn chiều dài, với hướng thứ tư."],[638.9,"Hình chiếu bắt đầu biến dạng."],[640.8,"Khối nhỏ bên trong phình ra, trôi ra ngoài,"],[643.2,"còn khối lớn bên ngoài co lại, chui vào trong."],[646.4,"Trông như khối lập phương đang tự lộn trong ra ngoài."],[650.1,"Thật ra, không cạnh nào co giãn."],[652.3,"Tesseract vẫn cứng như một khối lập phương bình thường."],[655.5,"Chỉ có cái bóng ba chiều của nó là méo đi."],[658.4,"Chuyện tương tự xảy ra ngay trong ba chiều."],[661.0,"Xoay một khối lập phương trước ngọn đèn,"],[662.8,"bóng của nó cũng co giãn, đổi hình liên tục."],[667.2,"Bốn chiều còn cho phép một kiểu xoay mà ba chiều không có."],[670.9,"Vật có thể xoay cùng lúc theo hai mặt phẳng vuông góc với nhau."],[674.6,"Trong ba chiều, vật xoay nào cũng có một trục đứng yên."],[678.0,"Xoay kép thì không có trục nào như thế."],[681.9,"Nếu cái tên Tesseract nghe quen,"],[683.7,"đó là vì Interstellar đã dùng nó cho nơi Cooper rơi vào."],[687.8,"Nhưng hình chiếu chỉ là cái bóng."],[690.0,"Nếu một Tesseract thật đi xuyên qua không gian của bạn,"],[692.5,"bạn sẽ không thấy hai khối lồng nhau."]]},{"i":7,"t":"Tesseract đi xuyên không gian ba chiều","s":697,"e":787,"sl":"11:37","el":"13:07","act":2,"f":"Nếu một Tesseract thật bay ngang qua phòng khách nhà bạn với một đỉnh chĩa vào trước, bạn sẽ không thấy hai hộp lồng nhau đâu. Bạn sẽ thấy một hạt sáng bỗng nở thành hình chóp tứ diện, rồi bốn góc bị gọt thành khối có cả mặt sáu cạnh, hóa thành viên kim cương tám mặt đều ở giữa chặng, rồi thu nhỏ và tan biến vào không khí.","p":{"act":2,"lab":"slice4d","visitor":"vertex","label":"Lát cắt 3D: Tứ diện hóa Bát diện","feynman":"Nếu một Tesseract thật bay ngang qua phòng khách nhà bạn với một đỉnh chĩa vào trước, bạn sẽ không thấy hai hộp lồng nhau đâu. Bạn sẽ thấy một hạt sáng bỗng nở thành hình chóp tứ diện, rồi bốn góc bị gọt thành khối có cả mặt sáu cạnh, hóa thành viên kim cương tám mặt đều ở giữa chặng, rồi thu nhỏ và tan biến vào không khí."},"c":[[697.3,"Bạn sẽ thấy đúng điều Hình Vuông đã thấy: từng lát cắt."],[700.7,"Chỉ khác là mỗi lát cắt lần này là một khối ba chiều."],[704.6,"Nếu Tesseract đi qua với một khối lập phương đi trước,"],[707.2,"một khối bỗng hiện ra giữa không trung."],[709.9,"Nó giữ nguyên kích thước một lúc, rồi biến mất, không để lại dấu vết."],[714.8,"Khối ấy giống hệt hình vuông đứng yên mà Hình Vuông đã thấy."],[718.4,"Nó chưa bao giờ di chuyển trong không gian của bạn,"],[720.7,"mà chỉ đi qua theo hướng thứ tư."],[724.5,"Giờ cho Tesseract nghiêng, một đỉnh chĩa vào không gian của bạn trước."],[728.6,"Đầu tiên là một chấm, rồi một khối tứ diện nhỏ,"],[731.3,"tức hình chóp có bốn mặt tam giác."],[734.0,"Tứ diện lớn dần."],[735.5,"Rồi bốn góc của nó bị cắt cụt,"],[737.3,"thành một khối có cả mặt tam giác lẫn mặt sáu cạnh."],[741.1,"Đúng lúc Tesseract đi được nửa đường,"],[742.8,"lát cắt thành một khối tám mặt tam giác đều."],[745.9,"Trông như hai kim tự tháp úp đáy vào nhau."],[748.5,"Rồi mọi thứ lặp lại theo chiều ngược, về tứ diện, về một chấm."],[753.5,"Đây là phiên bản bốn chiều của chuyện tam giác biến"],[755.7,"thành hình sáu cạnh ở Xứ Phẳng."],[758.1,"Lên mỗi bậc chiều, câu chuyện lặp lại,"],[760.1,"chỉ có lát cắt dày thêm một chiều."],[763.9,"Một người ba chiều đứng xem sẽ thấy một vật rất lạ."],[767.3,"Nó hiện ra từ hư không, đổi hình liên tục, rồi tan đi."],[771.2,"Trong khi đó, bản thân nó không hề thay đổi."],[774.8,"Từ trong ba chiều, ta chỉ thấy một vật bốn"],[777.0,"chiều qua những lát cắt như thế."],[779.3,"Còn nếu đổi chỗ, để ta nhìn được theo cả bốn chiều,"],[782.1,"thế giới quen thuộc này sẽ trông ra sao?"]]},{"i":8,"t":"Nhìn thấy chiều thứ tư, ta sẽ thấy gì?","s":787,"e":897,"sl":"13:07","el":"14:57","act":2,"f":"Giống như bạn nhìn từ trên cao thấy rõ viên bi nằm trong vòng tròn vẽ trên giấy và nhấc bổng nó ra ngoài mà chẳng đụng nét mực nào, một sinh vật nhìn từ chiều thứ tư sẽ thấy cùng lúc vỏ, ruột và lõi Mặt Trăng, đồng thời lấy được đồ vật ra khỏi két sắt 3D đóng kín mà không cần mở cửa.","p":{"act":2,"lab":"tesseract","sub":"box","label":"Nhìn xuyên lõi & mở két không chạm vách","feynman":"Giống như bạn nhìn từ trên cao thấy rõ viên bi nằm trong vòng tròn vẽ trên giấy và nhấc bổng nó ra ngoài mà chẳng đụng nét mực nào, một sinh vật nhìn từ chiều thứ tư sẽ thấy cùng lúc vỏ, ruột và lõi Mặt Trăng, đồng thời lấy được đồ vật ra khỏi két sắt 3D đóng kín mà không cần mở cửa."},"c":[[787.1,"Quả cầu lơ lửng phía trên Xứ Phẳng thấy"],[788.9,"cùng lúc bên trong mọi ngôi nhà."],[791.3,"Một sinh vật nhìn được theo hướng thứ tư cũng"],[793.2,"sẽ nhìn thế giới ba chiều như vậy."],[795.8,"Mắt Hình Vuông nhận một đường thẳng."],[797.6,"Mắt bạn nhận một mặt phẳng."],[799.7,"Theo đúng quy luật đó, mắt"],[801.2,"của một sinh vật bốn chiều sẽ nhận cả một khối ba chiều."],[805.4,"Nhìn Mặt Trăng, sinh vật ấy không chỉ thấy nửa mặt hướng về nó."],[809.3,"Nó thấy cùng lúc cả mặt bên kia, lớp đá bên dưới, và phần lõi ở giữa."],[814.7,"Vậy thế giới vẫn là thế giới cũ,"],[816.5,"vẫn những ngôi sao, những hành tinh ấy."],[819.3,"Chỉ có điều, không còn vật nào che được vật nào."],[823.7,"Những việc không thể trong ba chiều cũng thành bình thường."],[826.7,"Chẳng hạn, lấy một vật ra khỏi chiếc hộp đóng kín"],[829.1,"mà không chạm vào vách hộp."],[831.4,"Ở Xứ Phẳng, một chiếc hộp kín chỉ là một vòng tường khép lại."],[835.2,"Bạn nhấc vật ra theo hướng lên trên, rồi đặt xuống bên ngoài vòng."],[839.0,"Với hướng thứ tư, chiếc hộp kín của ta cũng hở như vậy."],[843.7,"Những điều trên đều là hệ quả của hình học, tính ra từ toán."],[847.5,"Chúng cho biết một thế giới bốn chiều sẽ"],[849.3,"vận hành ra sao, nếu nó tồn tại."],[851.9,"Chúng không cho thấy có sinh vật bốn chiều nào thật sự đang nhìn ta."],[855.9,"Hiện chưa có quan sát nào như vậy."],[858.7,"Cũng chưa có bằng chứng nào cho thấy não người,"],[860.9,"dù luyện tập, có thể nhìn thấy chiều thứ tư."],[864.0,"Có những phần mềm cho người dùng tự xoay Tesseract để làm quen."],[868.1,"Chúng rèn khả năng suy luận về hình chiếu."],[870.3,"Mắt vẫn chỉ nhận những hình phẳng như cũ."],[873.7,"Có một hiểu lầm hay gặp:"],[875.1,"nhìn được chiều thứ tư là nhìn được tương lai."],[877.8,"Trong hình học vừa kể, hướng thứ tư"],[879.6,"là một hướng không gian, như dài, rộng, cao."],[883.1,"Nó không chứa ngày mai hay hôm qua."],[886.7,"Vậy mà trong Interstellar,"],[888.0,"thứ Cooper nhìn thấy lại trải dài theo thời gian."],[891.6,"Căn phòng của Murph ở nhiều ngày khác nhau, xếp cạnh nhau."]]},{"i":9,"t":"Căn phòng của Murph trong Interstellar","s":897,"e":996,"sl":"14:57","el":"16:36","act":3,"f":"Cái khối mang tên Tesseract trong Interstellar thực chất không phải khối hình học bốn chiều không gian thuần túy. Đạo diễn đã mượn hình ảnh đó để xếp từng khoảnh khắc quá khứ của phòng Murph thành các ô kệ sách, giúp Cooper gõ lực hấp dẫn lên kim giây đồng hồ truyền mã Morse.","p":{"act":3,"lab":"physics","sub":"murph","morse":true,"label":"Đồng hồ mã Morse trong Interstellar","feynman":"Cái khối mang tên Tesseract trong Interstellar thực chất không phải khối hình học bốn chiều không gian thuần túy. Đạo diễn đã mượn hình ảnh đó để xếp từng khoảnh khắc quá khứ của phòng Murph thành các ô kệ sách, giúp Cooper gõ lực hấp dẫn lên kim giây đồng hồ truyền mã Morse."},"c":[[897.4,"Sau khi rơi vào hố đen Gargantua,"],[899.3,"Cooper đến một nơi mà phim gọi là Tesseract."],[902.5,"Đó là vô số bản sao phòng ngủ của Murph,"],[904.8,"mỗi bản một khoảnh khắc, xếp thành mạng lưới."],[908.0,"Người giám sát hiệu ứng hình ảnh của phim giải thích ý tưởng này."],[911.8,"Tesseract cho Cooper thấy thời gian như một chiều vật lý,"],[914.5,"một hướng anh có thể đi dọc theo."],[917.9,"Đi về một phía, căn phòng ở những ngày sớm hơn."],[921.1,"Đi về phía kia, căn phòng ở những ngày muộn hơn."],[924.2,"Thời gian được trải ra như một hướng"],[925.7,"không gian, để anh đi lại trong đó."],[929.7,"Cooper ở đó để gửi đi một thông điệp."],[932.5,"Robot TARS đi cùng anh đã thu được dữ liệu mà loài người đang rất cần."],[937.2,"Trước khi rời nhà, anh đã để lại"],[938.9,"cho Murph chiếc đồng hồ đeo tay của mình."],[941.7,"Anh dùng mã Morse, tức cách ghi chữ bằng những nhịp ngắn và dài."],[945.6,"Anh làm kim giây chiếc đồng hồ ấy giật theo nhịp,"],[947.9,"để gửi dữ liệu cho Murph."],[950.7,"Nhờ dữ liệu đó, Murph giải xong phương trình lực hấp dẫn"],[953.3,"mà loài người cần để rời Trái Đất."],[955.8,"Trong phim, chính Cooper đoán ra rằng Tesseract do"],[958.2,"những con người ở tương lai xa dựng nên."],[962.7,"Giờ đặt căn phòng ấy cạnh Tesseract mà ta vừa dựng."],[966.1,"Hai thứ dùng chung một cái tên, nhưng là hai ý tưởng khác nhau."],[970.1,"Tesseract toán học có bốn hướng"],[971.3,"không gian ngang hàng, và không chứa thời gian."],[974.5,"Tesseract trong phim là cách điện ảnh vẽ thời gian"],[976.8,"thành một hướng để đi lại."],[979.8,"Đoàn làm phim dựng cấu trúc ấy bằng một bối cảnh thật rất lớn."],[983.5,"Hình động được chiếu lên các bề mặt của nó."],[986.7,"Vậy chiều thứ tư là không gian, hay là thời gian?"],[989.9,"Cả hai cách gọi đều có trong khoa học, nhưng mang nghĩa rất khác nhau."]]},{"i":10,"t":"Chiều thứ tư có phải là thời gian?","s":996,"e":1113,"sl":"16:36","el":"18:33","act":3,"f":"Năm 1908, Minkowski gộp không gian và thời gian làm bốn chiều, nhưng có một cú ngoặt sống còn: trong công thức khoảng cách, riêng thời gian mang dấu trừ! Chính dấu trừ nhỏ xíu đó dựng nên bức tường Nón ánh sáng, khóa chặt nhân quả để bạn không bao giờ quay đầu xe về lại ngày hôm qua như rẽ sang phố bên cạnh.","p":{"act":3,"lab":"physics","sub":"minkowski","label":"Dấu trừ nhân quả của Minkowski","feynman":"Năm 1908, Minkowski gộp không gian và thời gian làm bốn chiều, nhưng có một cú ngoặt sống còn: trong công thức khoảng cách, riêng thời gian mang dấu trừ! Chính dấu trừ nhỏ xíu đó dựng nên bức tường Nón ánh sáng, khóa chặt nhân quả để bạn không bao giờ quay đầu xe về lại ngày hôm qua như rẽ sang phố bên cạnh."},"c":[[996.0,"Năm 1908, một nhà toán học đưa ra một cách nhìn"],[999.1,"mới về thuyết tương đối của Einstein."],[1002.0,"Ông gộp ba chiều không gian và thời gian"],[1003.9,"thành một khối bốn chiều, gọi là không-thời gian."],[1007.3,"Trong cách nhìn đó, mỗi sự kiện được chỉ bằng bốn con số."],[1011.4,"Ba số cho biết nó xảy ra ở đâu, số thứ tư cho biết nó xảy ra khi nào."],[1016.7,"Nhưng thời gian không vào công thức giống ba chiều kia."],[1019.8,"Khi tính khoảng cách giữa hai sự kiện, phần thời gian mang dấu trừ."],[1023.9,"Dấu trừ nhỏ ấy khiến thời gian khác hẳn một hướng không gian."],[1028.9,"Bạn có thể đi sang trái, rồi quay lại chỗ cũ."],[1032.3,"Với thời gian, mọi thứ chỉ đi về một phía,"],[1034.7,"và nguyên nhân luôn xảy ra trước kết quả."],[1037.7,"Tesseract toán học xoay được, trộn chiều dài với hướng thứ tư."],[1041.5,"Còn thời gian thì không thể xoay"],[1042.9,"thành một hướng không gian, dù bạn nhìn từ đâu."],[1046.7,"Vậy có hai thứ cùng được gọi là chiều thứ tư."],[1049.5,"Trong toán học và ở Xứ Phẳng, đó là một hướng không gian mới."],[1053.3,"Trong thuyết tương đối, đó là thời gian."],[1056.2,"Không-thời gian với ba chiều không gian"],[1057.8,"và một chiều thời gian đã được kiểm chứng rất nhiều lần."],[1061.5,"Còn một chiều không gian thứ tư thì đến nay chưa ai tìm thấy."],[1066.5,"Còn trong Interstellar, đâu là khoa học, đâu là tưởng tượng?"],[1070.7,"Nhà vật lý cố vấn khoa học cho phim tự chia các ý tưởng thành ba loại."],[1074.9,"Đó là sự thật, phỏng đoán có cơ sở, và suy đoán."],[1079.0,"Hố đen là có thật."],[1080.4,"Thời gian trôi chậm hơn ở gần một vật rất nặng cũng có thật."],[1084.2,"Thuyết tương đối tiên đoán điều đó, và các đồng hồ đã đo được."],[1088.6,"Ông dựng câu chuyện trên một giả thuyết."],[1090.9,"Vũ trụ của ta là một lớp mỏng, nằm trong một"],[1093.3,"không gian lớn hơn, có bốn chiều không gian."],[1096.3,"Không gian bao ngoài ấy, cùng Tesseract"],[1098.0,"và việc gửi tin về quá khứ, ông xếp vào loại suy đoán."],[1103.3,"Ý tưởng một chiều không gian ẩn có từ rất lâu trước bộ phim."],[1107.1,"Hơn một trăm năm trước, nó bắt đầu từ một bản thảo gửi cho Einstein."]]},{"i":11,"t":"Vật lý có cần thêm chiều không gian?","s":1113,"e":1229,"sl":"18:33","el":"20:29","act":4,"f":"Làm sao vũ trụ có tới 5 hay 10 chiều như Kaluza-Klein và Lý thuyết dây tính toán mà ta chẳng thấy? Hãy nhìn sợi dây phơi đồ từ xa trăm mét: trông nó chỉ có 1 chiều dài. Nhưng con kiến bò trên đó lại đi vòng quanh thân ống được! Các chiều phụ có thể cuộn tròn thành hình Calabi-Yau cực nhỏ ngay tại mọi điểm quanh bạn.","p":{"act":4,"lab":"physics","sub":"calabi","zoom":0.85,"label":"Con kiến trên ống cáp & không gian 10D","feynman":"Làm sao vũ trụ có tới 5 hay 10 chiều như Kaluza-Klein và Lý thuyết dây tính toán mà ta chẳng thấy? Hãy nhìn sợi dây phơi đồ từ xa trăm mét: trông nó chỉ có 1 chiều dài. Nhưng con kiến bò trên đó lại đi vòng quanh thân ống được! Các chiều phụ có thể cuộn tròn thành hình Calabi-Yau cực nhỏ ngay tại mọi điểm quanh bạn."},"c":[[1113.5,"Năm 1919, một nhà toán học gửi cho Einstein một ý tưởng lạ."],[1118.2,"Ông viết lại thuyết hấp dẫn của Einstein,"],[1120.2,"nhưng trong năm chiều thay vì bốn."],[1123.0,"Từ cùng bộ phương trình năm chiều ấy,"],[1124.7,"rơi ra cả lực hấp dẫn lẫn các định luật của điện và từ."],[1128.4,"Hai thứ tưởng chẳng liên quan, giờ cùng sinh ra từ một hình học."],[1133.4,"Vậy chiều thứ năm ấy ở đâu?"],[1135.4,"Vài năm sau, một nhà vật lý khác đề xuất rằng nó cuộn lại"],[1138.5,"thành một vòng tròn cực nhỏ."],[1140.6,"Vì thế ta không thấy nó."],[1142.9,"Một sợi cáp nhìn từ rất xa chỉ như một đường thẳng, một chiều."],[1147.0,"Lại gần, bạn thấy nó là một ống tròn."],[1149.8,"Một con kiến bò trên mặt ống đi được hai hướng:"],[1152.3,"dọc theo ống, và vòng quanh ống."],[1155.5,"Chiều vòng quanh ấy luôn ở đó, chỉ là quá nhỏ để thấy từ xa."],[1159.5,"Theo ý tưởng này, chiều thêm cuộn lại ở mọi điểm của không gian."],[1163.4,"Nó nhỏ tới mức chưa thí nghiệm nào thấy được."],[1166.6,"Ý tưởng này vướng những chỗ lệch với thực tế,"],[1169.3,"và bị gác lại từ những năm 1930."],[1172.2,"Về sau, nó trở lại, thành tiền thân của lý thuyết dây."],[1177.3,"Lý thuyết dây hình dung mỗi hạt cơ bản"],[1179.1,"là một sợi dây cực nhỏ đang rung."],[1181.7,"Các phiên bản chính của nó chỉ đứng vững về toán học"],[1184.4,"khi không-thời gian có 10 chiều."],[1186.9,"Trong 10 chiều ấy, có 1 chiều thời gian"],[1188.9,"và 3 chiều không gian ta thấy được."],[1191.3,"Theo lý thuyết, 6 chiều còn lại cuộn lại"],[1193.3,"ở mỗi điểm, nhỏ tới mức không thấy được."],[1196.9,"Trong những mô hình đơn giản nhất,"],[1198.7,"sáu chiều cuộn ấy có dạng gọi là không gian Calabi–Yau."],[1202.2,"Một lát cắt của nó trông như những bề mặt uốn lượn, tự xoắn vào nhau."],[1206.5,"Có tới hàng nghìn, thậm chí hàng chục nghìn hình Calabi–Yau khả dĩ."],[1210.7,"Lý thuyết chưa cho biết vũ trụ của ta ứng với hình nào."],[1215.4,"Đến nay, chưa có thí nghiệm nào xác nhận lý thuyết dây."],[1218.8,"Nếu các chiều thêm có thật, chúng phải để lại dấu vết ở đâu đó."],[1222.6,"Và các nhà vật lý đã đi tìm,"],[1224.3,"ở cả những khoảng cách nhỏ hơn một sợi tóc."]]},{"i":12,"t":"Vì sao chưa ai thấy chiều thêm?","s":1229,"e":1324,"sl":"20:29","el":"22:04","act":4,"f":"Trong vật lý, ý tưởng đẹp đến mấy cũng phải ra tòa án thí nghiệm. Nếu lực hấp dẫn rò rỉ sang 2 chiều phụ, khi kéo hai vật xa gấp đôi lực hút phải tụt 16 lần thay vì 4 lần. Các nhà thực nghiệm đã treo cân xoắn đo ở khe hở 52 micro mét (mỏng hơn sợi tóc) và bắn hạt ở máy gia tốc LHC, nhưng tự nhiên vẫn giữ kín bí mật: chưa thấy dấu hiệu chiều phụ nào.","p":{"act":4,"lab":"physics","sub":"calabi","extraD":2,"zoom":0.65,"label":"Phép thử cân xoắn 52 micro mét","feynman":"Trong vật lý, ý tưởng đẹp đến mấy cũng phải ra tòa án thí nghiệm. Nếu lực hấp dẫn rò rỉ sang 2 chiều phụ, khi kéo hai vật xa gấp đôi lực hút phải tụt 16 lần thay vì 4 lần. Các nhà thực nghiệm đã treo cân xoắn đo ở khe hở 52 micro mét (mỏng hơn sợi tóc) và bắn hạt ở máy gia tốc LHC, nhưng tự nhiên vẫn giữ kín bí mật: chưa thấy dấu hiệu chiều phụ nào."},"c":[[1229.3,"Có những mô hình còn táo bạo hơn."],[1231.4,"Chúng cho rằng chiều thêm có thể khá lớn,"],[1233.4,"nhưng chỉ lực hấp dẫn đi vào được đó."],[1236.0,"Ánh sáng và vật chất thì bị giữ lại trong ba chiều của ta."],[1240.1,"Nếu đúng vậy, ta hiểu được"],[1241.4,"vì sao lực hấp dẫn yếu hơn các lực khác rất nhiều."],[1244.6,"Có thể một phần của nó đã rò sang các chiều thêm."],[1248.7,"Lực hấp dẫn theo một quy luật rất chính xác."],[1251.4,"Đưa hai vật ra xa nhau gấp đôi, lực hút giữa chúng yếu đi 4 lần."],[1255.8,"Nếu có chiều thêm nhỏ, ở cự ly ngắn hơn kích thước"],[1258.3,"của chiều thêm, hấp dẫn loang ra nhiều hướng hơn."],[1261.4,"Với hai chiều thêm, xa gấp đôi thì lực yếu đi tới 16 lần."],[1266.6,"Để kiểm tra, một nhóm nghiên cứu đo lực hút giữa"],[1269.0,"những vật đặt rất gần nhau."],[1271.1,"Họ dùng một chiếc cân xoắn, treo trên sợi dây mảnh,"],[1273.7,"xoắn đi một chút khi bị hút."],[1276.2,"Họ kiểm tra quy luật xa gấp đôi, yếu 4 lần,"],[1279.1,"xuống tới khoảng cách 52 micro mét."],[1281.7,"Khoảng cách ấy còn mỏng hơn một sợi tóc thông thường."],[1284.7,"Tới đó, quy luật vẫn đúng, chưa thấy sai lệch nào."],[1288.9,"Ở một nơi khác, máy LHC tại CERN bắn"],[1291.3,"các hạt vào nhau với năng lượng rất cao."],[1294.5,"Nếu có chiều thêm, một phần năng lượng va chạm có thể thoát vào đó."],[1298.5,"Hoặc va chạm có thể sinh ra những hố đen cực nhỏ."],[1302.1,"Đến nay, các thí nghiệm ấy chưa thấy dấu hiệu nào như vậy."],[1305.4,"Chưa có bằng chứng thực nghiệm nào"],[1306.8,"cho thấy chiều không gian thêm tồn tại."],[1310.7,"Điều đó chưa có nghĩa là chúng không có."],[1313.2,"Có thể chúng nhỏ hơn, hoặc ẩn kỹ hơn những gì máy móc hôm nay đo được."],[1317.5,"Cũng có thể, vũ trụ chỉ có đúng ba chiều không gian, như ta vẫn thấy."]]},{"i":13,"t":"Thế giới thật sự chỉ có ba chiều?","s":1324,"e":1426,"sl":"22:04","el":"23:46","act":4,"f":"Ta vẫn chưa biết vũ trụ thực sự chỉ có ba chiều không gian rộng lớn hay còn giấu những chiều cuộn siêu vi. Nhưng vẻ đẹp lớn nhất nằm ở chỗ: dù đôi mắt bị nhốt trong ba chiều như anh chàng Hình Vuông trên mặt giấy, toán học vẫn cho phép loài người cầm đèn pin soi từng lát cắt và dựng nên trọn vẹn hình hài chiều thứ tư.","p":{"act":4,"lab":"tesseract","sub":"rotate","rotMode":"clifford","label":"Đoán toàn thể từ những lát cắt","feynman":"Ta vẫn chưa biết vũ trụ thực sự chỉ có ba chiều không gian rộng lớn hay còn giấu những chiều cuộn siêu vi. Nhưng vẻ đẹp lớn nhất nằm ở chỗ: dù đôi mắt bị nhốt trong ba chiều như anh chàng Hình Vuông trên mặt giấy, toán học vẫn cho phép loài người cầm đèn pin soi từng lát cắt và dựng nên trọn vẹn hình hài chiều thứ tư."},"c":[[1324.3,"Mắt ta không nhìn thấy chiều thứ tư."],[1326.7,"Não cũng không vẽ được nó như vẽ chiều dài, rộng và cao."],[1330.6,"Nhưng toán học thì đi tới được đó."],[1333.0,"Từ một chấm, kéo thêm từng hướng vuông góc,"],[1335.4,"ta dựng được Tesseract và đếm được từng đỉnh, từng cạnh."],[1339.5,"Nhờ Hình Vuông ở Xứ Phẳng,"],[1340.9,"ta biết một vật bốn chiều sẽ hiện ra thế nào trong ba chiều."],[1344.4,"Đó là những lát cắt, hiện ra từ hư không, đổi hình, rồi tan đi."],[1349.2,"Còn nếu được nhìn theo cả bốn chiều, ta sẽ thấy lại đúng thế giới này."],[1353.3,"Khác ở chỗ, mọi mặt sau, mọi chiếc hộp kín,"],[1356.0,"cả bên trong mỗi vật đều mở ra cùng lúc."],[1360.3,"Chiều thứ tư ấy là một hướng không gian."],[1362.8,"Nó khác với thời gian, chiều thứ tư của không-thời gian,"],[1365.5,"nơi mọi thứ chỉ đi về một phía."],[1368.1,"Căn phòng lặp lại của Cooper"],[1369.4,"là cách điện ảnh vẽ thời gian thành một hướng để đi lại."],[1373.0,"Nó dựa trên những suy đoán chưa ai kiểm chứng."],[1376.5,"Trong vật lý thật, các chiều không gian thêm vẫn là một câu hỏi mở."],[1380.4,"Lý thuyết dây cần tới chúng."],[1382.5,"Nhưng các phép đo hấp dẫn"],[1383.7,"ở cự ly nhỏ hơn sợi tóc chưa thấy dấu vết nào."],[1387.1,"Các va chạm ở LHC cũng vậy."],[1390.2,"Có thể vũ trụ chỉ có ba chiều không gian lớn, đúng như ta thấy."],[1394.2,"Cũng có thể còn những chiều nhỏ hơn, ẩn kỹ hơn, chưa ai khám phá ra."],[1399.9,"Giả sử có một sinh vật bốn chiều đang nhìn xuống thế giới của ta."],[1403.9,"Nó sẽ thấy cùng lúc lõi của mọi hành tinh,"],[1406.1,"bên trong mọi chiếc hộp, và cả bên trong chính bạn."],[1410.2,"Còn ta vẫn có cách của Hình Vuông: nhìn từng lát cắt,"],[1413.0,"rồi dùng toán học để đoán ra phần còn lại."],[1417.8,"Cảm ơn các bạn đã theo dõi tới cuối cùng,"],[1420.1,"đừng quên đăng ký kênh để không bỏ lỡ những nội dung tiếp theo."],[1423.3,"Xin chào và hẹn gặp lại!"]]}]</script>
+  <script id="acts-data" type="application/json">[{"id":1,"title":"Hồi 1: Cú lừa của đôi mắt và bài học từ Xứ Phẳng","desc":"Tại sao muốn hiểu chiều thứ tư, cách khôn ngoan nhất là lùi xuống thế giới hai chiều trên mặt giấy."},{"id":2,"title":"Hồi 2: Tự tay đóng một khối lập phương bốn chiều","desc":"Dùng phép nhân đôi đơn giản để dựng Tesseract, xoay cái bóng của nó và cắt nó thành kim cương tám mặt."},{"id":3,"title":"Hồi 3: Căn phòng của Murph đối đầu thuyết tương đối","desc":"Phân biệt chiều không gian thứ tư với chiều thời gian mang dấu trừ của Einstein và Minkowski."},{"id":4,"title":"Hồi 4: Cuộc săn lùng những chiều không gian trốn tìm","desc":"Từ con kiến trên ống cáp đến chiếc cân xoắn mỏng hơn sợi tóc và câu hỏi mở của vật lý hiện đại."}]</script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from './vendor/three/OrbitControls.js';
+
+    const CHAPTERS = JSON.parse(document.getElementById('transcript-data').textContent);
+    const ACTS = JSON.parse(document.getElementById('acts-data').textContent);
+    const STORAGE_THEME = 'ai_mm_notes_theme_v1';
+    const STORAGE_FONT = 'ai_mm_notes_font_v1';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* =========================================================================
+       1. Theme & Font Sync with Web Notes Hub
+       ========================================================================= */
+    const themeBtn = document.getElementById('theme-toggle');
+    let sceneReady = false;
+
+    function applyTheme(theme, persist = false) {
+      const t = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      themeBtn.textContent = t === 'dark' ? 'Sáng' : 'Tối';
+      if (persist) localStorage.setItem(STORAGE_THEME, t);
+      if (sceneReady) updateSceneTheme(t);
+    }
+    const savedTheme = localStorage.getItem(STORAGE_THEME);
+    let currentTheme = savedTheme === 'light' ? 'light' : 'dark';
+
+    themeBtn.addEventListener('click', () => {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      applyTheme(currentTheme, true);
+    });
+
+    const fontBtns = document.querySelectorAll('[data-font]');
+    function applyFont(px, persist = false) {
+      document.documentElement.style.setProperty('--base-size', px + 'px');
+      fontBtns.forEach(b => b.classList.toggle('active', b.dataset.font === String(px)));
+      if (persist) localStorage.setItem(STORAGE_FONT, String(px));
+    }
+    const savedFont = localStorage.getItem(STORAGE_FONT);
+    if (savedFont) applyFont(savedFont, false);
+    fontBtns.forEach(b => b.addEventListener('click', () => applyFont(b.dataset.font, true)));
+
+    /* =========================================================================
+       2. Exact 4D Geometry & Hyperplane Slicing Mathematics
+       ========================================================================= */
+    const VERTS4 = [];
+    for (let i = 0; i < 16; i++) {
+      VERTS4.push([
+        (i & 1) ? 1 : -1,
+        (i & 2) ? 1 : -1,
+        (i & 4) ? 1 : -1,
+        (i & 8) ? 1 : -1
+      ]);
+    }
+
+    const EDGES4 = [];
+    for (let i = 0; i < 16; i++) {
+      for (let b = 0; b < 4; b++) {
+        const j = i ^ (1 << b);
+        if (i < j) EDGES4.push([i, j, b]);
+      }
+    }
+
+    const CELLS4 = [];
+    for (let axis = 0; axis < 4; axis++) {
+      for (const sign of [-1, 1]) {
+        const vIdx = [];
+        for (let i = 0; i < 16; i++) {
+          if (VERTS4[i][axis] === sign) vIdx.push(i);
+        }
+        const edges = [];
+        const squares = [];
+        for (let a = 0; a < vIdx.length; a++) {
+          for (let b = a + 1; b < vIdx.length; b++) {
+            const ia = vIdx[a], ib = vIdx[b];
+            let diff = 0;
+            for (let k = 0; k < 4; k++) if (VERTS4[ia][k] !== VERTS4[ib][k]) diff++;
+            if (diff === 1) edges.push([ia, ib]);
+          }
+        }
+        const remAxes = [0, 1, 2, 3].filter(k => k !== axis);
+        for (const fa of remAxes) {
+          for (const fs of [-1, 1]) {
+            const fv = vIdx.filter(idx => VERTS4[idx][fa] === fs);
+            const oa = remAxes.filter(k => k !== fa);
+            const ordered = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([s0, s1]) =>
+              fv.find(idx => VERTS4[idx][oa[0]] === s0 && VERTS4[idx][oa[1]] === s1)
+            );
+            squares.push(ordered);
+          }
+        }
+        CELLS4.push({ axis, sign, vIdx, edges, squares });
+      }
+    }
+
+    function rot4Plane(p, i, j, theta) {
+      if (Math.abs(theta) < 1e-7) return p;
+      const c = Math.cos(theta), s = Math.sin(theta);
+      const out = p.slice();
+      out[i] = p[i] * c - p[j] * s;
+      out[j] = p[i] * s + p[j] * c;
+      return out;
+    }
+
+    function transform4D(p, angles) {
+      let q = p.slice();
+      q = rot4Plane(q, 0, 3, angles.xw);
+      q = rot4Plane(q, 1, 3, angles.yw);
+      q = rot4Plane(q, 2, 3, angles.zw);
+      q = rot4Plane(q, 0, 1, angles.xy);
+      q = rot4Plane(q, 1, 2, angles.yz);
+      return q;
+    }
+
+    function project4Dto3D(p4, wCam, ortho = false) {
+      const scale = ortho ? 0.82 : (wCam - 1.0) / Math.max(0.35, wCam - p4[3]);
+      return new THREE.Vector3(p4[0] * scale, p4[1] * scale, p4[2] * scale);
+    }
+
+    const HADAMARD_BASIS = [
+      [0.5,  0.5, -0.5, -0.5],
+      [0.5, -0.5,  0.5, -0.5],
+      [0.5, -0.5, -0.5,  0.5],
+      [0.5,  0.5,  0.5,  0.5]
+    ];
+    const CELL_FIRST_BASIS = [
+      [1, 0, 0, 0],
+      [0, 1, 0, 0],
+      [0, 0, 1, 0],
+      [0, 0, 0, 1]
+    ];
+
+    function dot4(a, b) {
+      return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+    }
+
+    function computeTesseractSlice3D(basis, rawW0, isCellFirst = false) {
+      let w0 = rawW0;
+      if (isCellFirst && Math.abs(w0) <= 1.0) {
+        w0 = Math.max(-0.998, Math.min(0.998, w0));
+      }
+      const eps = 1e-5;
+      const proj = VERTS4.map(v => [
+        dot4(basis[0], v),
+        dot4(basis[1], v),
+        dot4(basis[2], v),
+        dot4(basis[3], v)
+      ]);
+
+      const rawPolys = [];
+      const uniqueVerts = [];
+      function addUniqueGlobal(pt) {
+        for (const q of uniqueVerts) {
+          if (pt.distanceToSquared(q) < 1e-6) return;
+        }
+        uniqueVerts.push(pt.clone());
+      }
+
+      for (const cell of CELLS4) {
+        const pts = [];
+        const addPt = (v3) => {
+          for (const q of pts) {
+            if (v3.distanceToSquared(q) < 1e-6) return;
+          }
+          pts.push(v3);
+          addUniqueGlobal(v3);
+        };
+        for (const vi of cell.vIdx) {
+          if (Math.abs(proj[vi][3] - w0) <= eps) {
+            addPt(new THREE.Vector3(proj[vi][0], proj[vi][1], proj[vi][2]));
+          }
+        }
+        for (const [ia, ib] of cell.edges) {
+          const da = proj[ia][3] - w0;
+          const db = proj[ib][3] - w0;
+          if ((da < -eps && db > eps) || (da > eps && db < -eps)) {
+            const t = -da / (db - da);
+            addPt(new THREE.Vector3(
+              proj[ia][0] + t * (proj[ib][0] - proj[ia][0]),
+              proj[ia][1] + t * (proj[ib][1] - proj[ia][1]),
+              proj[ia][2] + t * (proj[ib][2] - proj[ia][2])
+            ));
+          }
+        }
+        if (pts.length >= 3) rawPolys.push(pts);
+      }
+
+      if (uniqueVerts.length === 0) {
+        return { positions: [], edges: [], vertCount: 0, edgeCount: 0, faceCount: 0, faceSides: [], points: [] };
+      }
+
+      const globalCenter = new THREE.Vector3();
+      uniqueVerts.forEach(p => globalCenter.add(p));
+      globalCenter.divideScalar(uniqueVerts.length);
+
+      const positions = [];
+      const edgeMap = new Map();
+      const faceCenters = [];
+      const faceSides = [];
+
+      const edgeKey = (a, b) => {
+        const ka = `${a.x.toFixed(3)},${a.y.toFixed(3)},${a.z.toFixed(3)}`;
+        const kb = `${b.x.toFixed(3)},${b.y.toFixed(3)},${b.z.toFixed(3)}`;
+        return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+      };
+
+      for (const pts of rawPolys) {
+        const fc = new THREE.Vector3();
+        pts.forEach(p => fc.add(p));
+        fc.divideScalar(pts.length);
+
+        if (faceCenters.some(c => c.distanceToSquared(fc) < 1e-5)) continue;
+
+        const u = new THREE.Vector3().subVectors(pts[1], pts[0]);
+        let bestNormal = new THREE.Vector3();
+        let bestLen = 0;
+        for (let j = 2; j < pts.length; j++) {
+          const v = new THREE.Vector3().subVectors(pts[j], pts[0]);
+          const cr = new THREE.Vector3().crossVectors(u, v);
+          if (cr.lengthSq() > bestLen) {
+            bestLen = cr.lengthSq();
+            bestNormal = cr;
+          }
+        }
+        if (bestLen < 1e-8) continue;
+        bestNormal.normalize();
+
+        const outward = new THREE.Vector3().subVectors(fc, globalCenter);
+        if (outward.lengthSq() > 1e-8 && bestNormal.dot(outward) < 0) {
+          bestNormal.negate();
+        }
+
+        const axisA = new THREE.Vector3().subVectors(pts[0], fc).normalize();
+        const axisB = new THREE.Vector3().crossVectors(bestNormal, axisA).normalize();
+
+        const sorted = pts.slice().sort((p1, p2) => {
+          const d1 = new THREE.Vector3().subVectors(p1, fc);
+          const d2 = new THREE.Vector3().subVectors(p2, fc);
+          return Math.atan2(d1.dot(axisB), d1.dot(axisA)) - Math.atan2(d2.dot(axisB), d2.dot(axisA));
+        });
+
+        faceCenters.push(fc);
+        faceSides.push(sorted.length);
+
+        for (let i = 1; i < sorted.length - 1; i++) {
+          positions.push(
+            sorted[0].x, sorted[0].y, sorted[0].z,
+            sorted[i].x, sorted[i].y, sorted[i].z,
+            sorted[i + 1].x, sorted[i + 1].y, sorted[i + 1].z
+          );
+        }
+        for (let i = 0; i < sorted.length; i++) {
+          const a = sorted[i];
+          const b = sorted[(i + 1) % sorted.length];
+          edgeMap.set(edgeKey(a, b), [a, b]);
+        }
+      }
+
+      return {
+        positions,
+        edges: Array.from(edgeMap.values()),
+        vertCount: uniqueVerts.length,
+        edgeCount: edgeMap.size,
+        faceCount: faceSides.length,
+        faceSides: faceSides.sort((a, b) => a - b),
+        points: uniqueVerts
+      };
+    }
+
+    /* =========================================================================
+       3. Three.js Scene, Keyboard Orbit Alternative & Helpers
+       ========================================================================= */
+    const canvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 140);
+    camera.position.set(4.25, 2.95, 5.95);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 24;
+    controls.minDistance = 1.6;
+
+    // WCAG 2.2 AA Dragging Alternative: keyboard orbit & zoom on focused canvas
+    canvas.addEventListener('keydown', (e) => {
+      const step = 0.14;
+      const offset = camera.position.clone().sub(controls.target);
+      const sph = new THREE.Spherical().setFromVector3(offset);
+      if (e.key === 'ArrowLeft') { sph.theta -= step; e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { sph.theta += step; e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { sph.phi = Math.max(0.15, sph.phi - step); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { sph.phi = Math.min(Math.PI - 0.15, sph.phi + step); e.preventDefault(); }
+      else if (e.key === '+' || e.key === '=') { sph.radius = Math.max(2.0, sph.radius * 0.9); e.preventDefault(); }
+      else if (e.key === '-' || e.key === '_') { sph.radius = Math.min(20.0, sph.radius * 1.1); e.preventDefault(); }
+      else if (e.key === ' ') { togglePlay(); e.preventDefault(); return; }
+      else return;
+      offset.setFromSpherical(sph);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+    });
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.45);
+    keyLight.position.set(6, 9, 7);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x58c4ff, 0.85);
+    rimLight.position.set(-7, -4, -6);
+    scene.add(rimLight);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    const bgGrid = new THREE.GridHelper(16, 16, 0x2c3a4d, 0x1a222e);
+    bgGrid.position.y = -2.35;
+    scene.add(bgGrid);
+    sceneReady = true;
+
+    function updateSceneTheme(t) {
+      if (t === 'light') {
+        scene.background = new THREE.Color(0xe7e5d9);
+        scene.fog = new THREE.FogExp2(0xe7e5d9, 0.028);
+        bgGrid.material.color.setHex(0xbdb9a7);
+      } else {
+        scene.background = new THREE.Color(0x0a0d12);
+        scene.fog = new THREE.FogExp2(0x0a0d12, 0.032);
+        bgGrid.material.color.setHex(0x283446);
+      }
+      bgGrid.material.opacity = 0.45;
+      bgGrid.material.transparent = true;
+    }
+
+    function resizeRenderer() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = Math.max(280, rect.width);
+      const h = Math.max(380, rect.height);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resizeRenderer);
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children.pop();
+        clearGroup(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+          else child.material.dispose();
+        }
+      }
+    }
+
+    const sharedUnitCyl = new THREE.CylinderGeometry(1, 1, 1, 10, 1);
+    const sharedUnitSphere = new THREE.SphereGeometry(1, 18, 14);
+
+    function alignCylinder(mesh, pA, pB, radius) {
+      const dir = new THREE.Vector3().subVectors(pB, pA);
+      const len = dir.length();
+      if (len < 1e-5) {
+        mesh.visible = false;
+        return;
+      }
+      mesh.visible = true;
+      mesh.position.copy(pA).addScaledVector(dir, 0.5);
+      mesh.scale.set(radius, len, radius);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.divideScalar(len));
+    }
+
+    /* =========================================================================
+       4. Application State Across All 5 Feynman Labs
+       ========================================================================= */
+    const state = {
+      lab: 'tesseract',
+      activeChapter: 6,
+      playing: !reducedMotion,
+      time: 0,
+
+      dim: 4.0,
+      extrudeXW: 0.42,
+
+      flatShape: 'sphere',
+      flatH: 1.08,
+      flatAuto: !reducedMotion,
+      flatShowRoom: true,
+
+      tessSub: 'rotate',
+      rotMode: 'xw',
+      angXW: 0.35,
+      angYW: 0.0,
+      angZW: 0.0,
+      wCam: 2.85,
+      ortho4D: false,
+      cellHighlight: 'all',
+      boxProgress: 0.0,
+      boxAuto: !reducedMotion,
+
+      visitor4D: 'vertex',
+      sliceW0: 0.0,
+      sliceAuto: !reducedMotion,
+      showGhost4D: true,
+
+      physSub: 'murph',
+      murphTimeShift: 0.0,
+      morseActive: false,
+      morseTimer: 0,
+      minkBeta: 0.55,
+      kkZoom: 0.72,
+      extraDims: 2
+    };
+
+    let updateActiveLab = () => {};
+
+    const hudTitle = document.getElementById('hud-title');
+    const hudFormula = document.getElementById('hud-formula');
+    const inspTitle = document.getElementById('insp-title');
+    const inspDesc = document.getElementById('insp-desc');
+    const inspTry = document.getElementById('insp-try');
+    const inspQuote = document.getElementById('insp-quote');
+    const inspChapter = document.getElementById('insp-chapter');
+    const inspYtLink = document.getElementById('insp-yt-link');
+    const controlMount = document.getElementById('control-mount');
+    const flatlandPip = document.getElementById('flatland-pip');
+    const depthLegend = document.getElementById('depth-legend');
+    const flat2dCtx = document.getElementById('flatland-2d-canvas').getContext('2d');
+    const stepIndicator = document.getElementById('step-indicator');
+    const prevChBtn = document.getElementById('btn-prev-ch');
+    const nextChBtn = document.getElementById('btn-next-ch');
+
+    function setInspectorMeta({ title, desc, tryHint, quote, chapter, ytSec, canvasAria, showDepthLegend = false }) {
+      inspTitle.textContent = title;
+      inspDesc.textContent = desc;
+      inspTry.innerHTML = `<strong>Thử ngay:</strong> ${tryHint}`;
+      inspQuote.textContent = quote;
+      inspChapter.textContent = chapter;
+      inspYtLink.href = `https://www.youtube.com/watch?v=TjCUWLHHm2M&t=${ytSec}s`;
+      canvas.setAttribute('aria-label', canvasAria + ' Dùng chuột kéo hoặc phím mũi tên để xoay góc nhìn.');
+      depthLegend.style.display = showDepthLegend ? 'inline-flex' : 'none';
+    }
+
+    function updateChapterStepperUI() {
+      stepIndicator.textContent = `Chương ${state.activeChapter} / 13`;
+      prevChBtn.disabled = state.activeChapter <= 1;
+      nextChBtn.disabled = state.activeChapter >= 13;
+      document.querySelectorAll('.syllabus-item').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.ch) === state.activeChapter);
+      });
+    }
+
+    /* ---------------- LAB 1: 0D -> 4D EXTRUSION (Feynman Style) ---------------- */
+    function initExtrudeLab() {
+      clearGroup(rootGroup);
+      flatlandPip.classList.remove('visible');
+      bgGrid.visible = true;
+      bgGrid.position.y = -2.35;
+      camera.position.set(3.8, 2.8, 5.4);
+      controls.target.set(0, 0.1, 0);
+
+      setInspectorMeta({
+        title: 'Mẹo nhân đôi: đóng khối 4 chiều từ một hạt phấn',
+        desc: 'Đừng nghĩ tới vũ trụ xa xôi! Hãy chấm 1 hạt phấn (1 đỉnh). Kéo nó đi một đoạn: bạn có 2 đầu mút. Kéo ngang cả đoạn đó: thành hình vuông 4 góc. Nhấc vuông góc lên mặt bàn: thành cục xúc xắc 8 góc. Giờ làm đúng trò đó thêm một lượt nữa theo hướng thứ tư w: 8 góc cũ đẻ thêm 8 góc bản sao, nối lại thành đúng 16 đỉnh và 32 cạnh!',
+        tryHint: 'Kéo thanh <em>Bậc chiều D</em> từ <code>0</code> lên <code>4</code> từng nấc một và để ý những hạt màu vàng: đó luôn là "bản sao mới" vừa được tách ra từ hình cũ.',
+        quote: '"Mỗi lần kéo, số đỉnh nhân đôi: 1, rồi 2, rồi 4, rồi 8... Đếm đỉnh của Tesseract rất dễ: 8 đỉnh của khối cũ cộng 8 đỉnh của bản sao là 16 đỉnh."',
+        chapter: 'Trích Chương 2 & 5 · 07:29 - 09:36',
+        ytSec: 449,
+        canvasAria: 'Mô phỏng kéo một điểm không chiều qua 1 chiều, 2 chiều, 3 chiều lên siêu lập phương 4 chiều.',
+        showDepthLegend: true
+      });
+
+      const vertMeshes = VERTS4.map(() => {
+        const m = new THREE.Mesh(sharedUnitSphere, new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.2 }));
+        rootGroup.add(m);
+        return m;
+      });
+      const edgeMeshes = EDGES4.map(() => {
+        const m = new THREE.Mesh(sharedUnitCyl, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.15 }));
+        rootGroup.add(m);
+        return m;
+      });
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Bấm nhảy từng bậc chiều</label></div>
+          <div class="full-seg" id="dim-presets">
+            <button type="button" data-d="0">0D</button>
+            <button type="button" data-d="1">1D</button>
+            <button type="button" data-d="2">2D</button>
+            <button type="button" data-d="3">3D</button>
+            <button type="button" data-d="4">4D</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-dim">Kéo mở rộng bậc chiều (D)</label>
+            <span class="ctrl-val" id="val-dim">${state.dim.toFixed(2)}D</span>
+          </div>
+          <input id="sl-dim" type="range" min="0" max="4" step="0.01" value="${state.dim}" />
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-ex-xw">Xoay nhẹ trục thứ tư để tách bản sao</label>
+            <span class="ctrl-val" id="val-ex-xw">${Math.round(state.extrudeXW * 57.296)}°</span>
+          </div>
+          <input id="sl-ex-xw" type="range" min="-1.57" max="1.57" step="0.01" value="${state.extrudeXW}" />
+        </div>
+      `;
+
+      const slDim = document.getElementById('sl-dim');
+      const valDim = document.getElementById('val-dim');
+      const slXW = document.getElementById('sl-ex-xw');
+      const valXW = document.getElementById('val-ex-xw');
+      const presetBtns = controlMount.querySelectorAll('[data-d]');
+
+      const syncButtons = () => presetBtns.forEach(b => b.classList.toggle('active', Math.abs(Number(b.dataset.d) - state.dim) < 0.08));
+      syncButtons();
+
+      presetBtns.forEach(b => b.addEventListener('click', () => {
+        state.dim = Number(b.dataset.d);
+        slDim.value = state.dim;
+        valDim.textContent = state.dim.toFixed(2) + 'D';
+        syncButtons();
+      }));
+      slDim.addEventListener('input', () => {
+        state.dim = Number(slDim.value);
+        valDim.textContent = state.dim.toFixed(2) + 'D';
+        syncButtons();
+      });
+      slXW.addEventListener('input', () => {
+        state.extrudeXW = Number(slXW.value);
+        valXW.textContent = Math.round(state.extrudeXW * 57.296) + '°';
+      });
+
+      const axisColors = [0x3ec4a7, 0x5ea2ff, 0xa882ff, 0xebb04b];
+
+      updateActiveLab = (dt) => {
+        if (state.playing && state.dim > 3.05) {
+          state.extrudeXW += dt * 0.42;
+          if (state.extrudeXW > 1.57) state.extrudeXW -= 3.14;
+          slXW.value = state.extrudeXW;
+          valXW.textContent = Math.round(state.extrudeXW * 57.296) + '°';
+        }
+
+        const D = state.dim;
+        const t = [
+          Math.max(0, Math.min(1, D)),
+          Math.max(0, Math.min(1, D - 1)),
+          Math.max(0, Math.min(1, D - 2)),
+          Math.max(0, Math.min(1, D - 3))
+        ];
+        const activeOrder = Math.ceil(D - 1e-4);
+
+        const pts3 = VERTS4.map(v => {
+          const p4 = [v[0] * t[0], v[1] * t[1], v[2] * t[2], v[3] * t[3]];
+          const r4 = rot4Plane(rot4Plane(p4, 0, 3, state.extrudeXW), 1, 3, 0.24 * t[3]);
+          return project4Dto3D(r4, 3.0, false).multiplyScalar(1.26);
+        });
+
+        for (let i = 0; i < 16; i++) {
+          let visible = true;
+          for (let k = 0; k < 4; k++) {
+            if (t[k] < 0.001 && (i & (1 << k))) visible = false;
+          }
+          const vm = vertMeshes[i];
+          vm.visible = visible;
+          if (visible) {
+            vm.position.copy(pts3[i]);
+            const isNewCopy = activeOrder >= 1 && (i & (1 << (activeOrder - 1)));
+            vm.scale.setScalar(D < 0.05 ? 0.14 : 0.082);
+            vm.material.color.setHex(isNewCopy ? 0xebb04b : 0x3ec4a7);
+            vm.material.emissive.setHex(isNewCopy ? 0x4d3000 : 0x0b3a2e);
+          }
+        }
+
+        EDGES4.forEach(([ia, ib, axis], idx) => {
+          const em = edgeMeshes[idx];
+          let visible = t[axis] > 0.002;
+          for (let k = 0; k < 4; k++) {
+            if (k !== axis && t[k] < 0.002 && ((ia & (1 << k)) || (ib & (1 << k)))) visible = false;
+          }
+          if (!visible) {
+            em.visible = false;
+            return;
+          }
+          alignCylinder(em, pts3[ia], pts3[ib], axis === 3 ? 0.036 : 0.029);
+          em.material.color.setHex(axisColors[axis]);
+        });
+
+        const nInt = Math.round(D);
+        const names = [
+          '0D: Một hạt phấn đứng yên',
+          '1D: Kéo thành đoạn thẳng (chỉ tiến hoặc lùi)',
+          '2D: Kéo ngang thành mặt bàn phẳng',
+          '3D: Nhấc bổng thành khối lập phương',
+          '4D: Kéo dọc trục w thành Tesseract!'
+        ];
+        const counts = [
+          '1 đỉnh · Không cần con số tọa độ nào',
+          '2 đỉnh · 1 cạnh · Chỉ cần 1 số (x) để hẹn gặp',
+          '4 đỉnh · 4 cạnh · 1 mặt · Cần 2 số (x, y) như bàn cờ',
+          '8 đỉnh · 12 cạnh · 6 mặt vuông · Cần 3 số (x, y, z)',
+          '16 đỉnh · 32 cạnh · 24 mặt · Vỏ ngoài gồm 8 khối lập phương · Cần 4 số (x, y, z, w)'
+        ];
+        hudTitle.textContent = names[nInt] + ` (D = ${D.toFixed(2)})`;
+        hudFormula.textContent = counts[nInt];
+      };
+    }
+
+    /* ---------------- LAB 2: FLATLAND (Feynman Analogy) ---------------- */
+    function initFlatlandLab() {
+      clearGroup(rootGroup);
+      flatlandPip.classList.add('visible');
+      bgGrid.visible = false;
+      camera.position.set(4.7, 3.35, 5.5);
+      controls.target.set(0, 0, 0);
+
+      setInspectorMeta({
+        title: 'Chuyện kinh dị trong căn phòng khóa kín ở Xứ Phẳng',
+        desc: 'Anh chàng Hình Vuông sống bẹp dí trên mặt bàn kính kia, không hề có khái niệm "nhìn lên trần nhà". Khi quả cầu 3D của ta hạ từ trên không xuống ngay giữa căn phòng khóa kín 4 bức tường của anh ấy, anh ấy thề rằng mình vừa thấy một bóng ma hiện ra từ hư không, phình to thành hình tròn rồi tự tan biến!',
+        tryHint: 'Chuyển sang nút <em>Lập phương (Đỉnh)</em> rồi kéo độ cao <code>h = 0</code>. Bạn sẽ thấy một cục vuông vức lại để lại vết cắt hình lục giác 6 cạnh đều trên mặt giấy!',
+        quote: '"Lấy quả cầu bán kính 5 cm, tâm cách mặt phẳng 3 cm. Lát cắt khi ấy là hình tròn bán kính 4 cm theo định lý Pythagoras: 5² = 3² + 4²."',
+        chapter: 'Trích Chương 3 & 4 · 03:52 - 07:29',
+        ytSec: 232,
+        canvasAria: 'Thí nghiệm Xứ Phẳng Flatland: vật thể 3 chiều đi xuyên qua mặt phẳng 2 chiều tạo ra lát cắt biến hình.',
+        showDepthLegend: false
+      });
+
+      const planeGeo = new THREE.PlaneGeometry(8.6, 8.6, 1, 1);
+      planeGeo.rotateX(-Math.PI / 2);
+      const planeMat = new THREE.MeshStandardMaterial({
+        color: 0x22554a,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.4,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      rootGroup.add(new THREE.Mesh(planeGeo, planeMat));
+
+      const flatGrid = new THREE.GridHelper(8.6, 16, 0x3ec4a7, 0x24423c);
+      flatGrid.position.y = 0.002;
+      rootGroup.add(flatGrid);
+
+      const mrSquarePts = [
+        new THREE.Vector3(-2.7, 0.015, 1.25),
+        new THREE.Vector3(-2.0, 0.015, 1.25),
+        new THREE.Vector3(-2.0, 0.015, 1.95),
+        new THREE.Vector3(-2.7, 0.015, 1.95),
+        new THREE.Vector3(-2.7, 0.015, 1.25)
+      ];
+      rootGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(mrSquarePts),
+        new THREE.LineBasicMaterial({ color: 0x3ec4a7 })
+      ));
+
+      const roomPts = [
+        new THREE.Vector3(-1.95, 0.018, -1.95),
+        new THREE.Vector3( 1.95, 0.018, -1.95),
+        new THREE.Vector3( 1.95, 0.018,  1.95),
+        new THREE.Vector3(-1.95, 0.018,  1.95),
+        new THREE.Vector3(-1.95, 0.018, -1.95)
+      ];
+      const roomWalls = new THREE.Group();
+      roomWalls.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(roomPts),
+        new THREE.LineBasicMaterial({ color: 0x84a7ff })
+      ));
+      for (let i = 0; i < 4; i++) {
+        const wm = new THREE.Mesh(sharedUnitCyl, new THREE.MeshStandardMaterial({ color: 0x5c85e6, roughness: 0.4 }));
+        alignCylinder(wm, roomPts[i], roomPts[i + 1], 0.032);
+        roomWalls.add(wm);
+      }
+      rootGroup.add(roomWalls);
+
+      const visitorGroup = new THREE.Group();
+      rootGroup.add(visitorGroup);
+
+      const R3D = 1.8;
+      const sphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(R3D, 36, 28),
+        new THREE.MeshStandardMaterial({ color: 0x66a3ff, transparent: true, opacity: 0.26, roughness: 0.25, depthWrite: false })
+      );
+      sphereMesh.add(new THREE.LineSegments(
+        new THREE.WireframeGeometry(new THREE.SphereGeometry(R3D, 16, 12)),
+        new THREE.LineBasicMaterial({ color: 0x84a7ff, transparent: true, opacity: 0.35 })
+      ));
+
+      const cubeHalf = 1.32;
+      const cubeGeo = new THREE.BoxGeometry(cubeHalf * 2, cubeHalf * 2, cubeHalf * 2);
+      const cubeMesh = new THREE.Mesh(
+        cubeGeo,
+        new THREE.MeshStandardMaterial({ color: 0x66a3ff, transparent: true, opacity: 0.24, roughness: 0.3, depthWrite: false })
+      );
+      cubeMesh.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(cubeGeo),
+        new THREE.LineBasicMaterial({ color: 0x84a7ff, transparent: true, opacity: 0.65 })
+      ));
+
+      visitorGroup.add(sphereMesh, cubeMesh);
+
+      const sliceFillMesh = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        new THREE.MeshBasicMaterial({ color: 0xebb04b, transparent: true, opacity: 0.68, side: THREE.DoubleSide })
+      );
+      sliceFillMesh.position.y = 0.022;
+      rootGroup.add(sliceFillMesh);
+
+      const sliceRingGroup = new THREE.Group();
+      sliceRingGroup.position.y = 0.025;
+      rootGroup.add(sliceRingGroup);
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Chọn vị khách 3D thả xuống mặt giấy</label></div>
+          <div class="full-seg" id="flat-shape-seg">
+            <button type="button" data-sh="sphere">Quả cầu R=5</button>
+            <button type="button" data-sh="cubeFace">Lập phương (Đáy)</button>
+            <button type="button" data-sh="cubeVertex">Lập phương (Đỉnh)</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-flat-h">Độ cao tâm vật so với mặt giấy (h)</label>
+            <span class="ctrl-val" id="val-flat-h">+3.00 cm</span>
+          </div>
+          <input id="sl-flat-h" type="range" min="-2.45" max="2.45" step="0.01" value="${state.flatH}" />
+        </div>
+        <div class="switch-row">
+          <label for="chk-flat-auto">Cho vật tự bay xuyên qua mặt giấy</label>
+          <input id="chk-flat-auto" type="checkbox" ${state.flatAuto ? 'checked' : ''} />
+        </div>
+        <div class="switch-row">
+          <label for="chk-flat-room">Vẽ 4 bức tường phòng kín của Hình Vuông</label>
+          <input id="chk-flat-room" type="checkbox" ${state.flatShowRoom ? 'checked' : ''} />
+        </div>
+      `;
+
+      const shapeBtns = controlMount.querySelectorAll('[data-sh]');
+      const slH = document.getElementById('sl-flat-h');
+      const valH = document.getElementById('val-flat-h');
+      const chkAuto = document.getElementById('chk-flat-auto');
+      const chkRoom = document.getElementById('chk-flat-room');
+
+      const syncShapeBtns = () => shapeBtns.forEach(b => b.classList.toggle('active', b.dataset.sh === state.flatShape));
+      syncShapeBtns();
+
+      shapeBtns.forEach(b => b.addEventListener('click', () => {
+        state.flatShape = b.dataset.sh;
+        syncShapeBtns();
+      }));
+      slH.addEventListener('input', () => {
+        state.flatH = Number(slH.value);
+        state.flatAuto = false;
+        chkAuto.checked = false;
+      });
+      chkAuto.addEventListener('change', () => { state.flatAuto = chkAuto.checked; });
+      chkRoom.addEventListener('change', () => { state.flatShowRoom = chkRoom.checked; });
+
+      const localCubeVerts = [];
+      for (let i = 0; i < 8; i++) {
+        localCubeVerts.push(new THREE.Vector3(
+          (i & 1) ? cubeHalf : -cubeHalf,
+          (i & 2) ? cubeHalf : -cubeHalf,
+          (i & 4) ? cubeHalf : -cubeHalf
+        ));
+      }
+      const localCubeEdges = [];
+      for (let i = 0; i < 8; i++) {
+        for (let b = 0; b < 3; b++) {
+          const j = i ^ (1 << b);
+          if (i < j) localCubeEdges.push([i, j]);
+        }
+      }
+
+      const vertexFirstQuat = new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(1, 1, 1).normalize(),
+        new THREE.Vector3(0, 1, 0)
+      );
+
+      function drawFlatland2DPip(poly2D, shapeLabel) {
+        const w = 408, h = 300;
+        flat2dCtx.clearRect(0, 0, w, h);
+        flat2dCtx.fillStyle = currentTheme === 'light' ? '#f2f0e6' : '#0b0f16';
+        flat2dCtx.fillRect(0, 0, w, h);
+
+        const cx = w * 0.54, cy = h * 0.42, scale = 34;
+
+        if (state.flatShowRoom) {
+          flat2dCtx.strokeStyle = '#5c85e6';
+          flat2dCtx.lineWidth = 2.5;
+          const rw = 1.95 * scale;
+          flat2dCtx.strokeRect(cx - rw, cy - rw, rw * 2, rw * 2);
+        }
+
+        const sx = cx - 2.35 * scale, sy = cy + 1.6 * scale;
+        flat2dCtx.strokeStyle = '#3ec4a7';
+        flat2dCtx.lineWidth = 2.5;
+        flat2dCtx.strokeRect(sx - 11, sy - 11, 22, 22);
+
+        if (poly2D.length >= 3) {
+          flat2dCtx.save();
+          flat2dCtx.beginPath();
+          poly2D.forEach((p, idx) => {
+            const px = cx + p.x * scale;
+            const py = cy + p.z * scale;
+            if (idx === 0) flat2dCtx.moveTo(px, py);
+            else flat2dCtx.lineTo(px, py);
+          });
+          flat2dCtx.closePath();
+          flat2dCtx.fillStyle = 'rgba(235, 176, 75, 0.45)';
+          flat2dCtx.fill();
+          flat2dCtx.strokeStyle = '#ebb04b';
+          flat2dCtx.lineWidth = 3;
+          flat2dCtx.stroke();
+          flat2dCtx.restore();
+
+          let minAng = Infinity, maxAng = -Infinity;
+          poly2D.forEach(p => {
+            const ang = Math.atan2((cy + p.z * scale) - sy, (cx + p.x * scale) - sx);
+            if (ang < minAng) minAng = ang;
+            if (ang > maxAng) maxAng = ang;
+          });
+
+          flat2dCtx.fillStyle = currentTheme === 'light' ? '#dedbd0' : '#18202c';
+          flat2dCtx.fillRect(16, h - 42, w - 32, 24);
+          const span = Math.min(1, Math.max(0.05, (maxAng - minAng) / 1.1));
+          const barW = (w - 60) * span;
+          flat2dCtx.fillStyle = '#ebb04b';
+          flat2dCtx.fillRect((w - barW) * 0.5, h - 37, barW, 14);
+        } else {
+          flat2dCtx.fillStyle = currentTheme === 'light' ? '#dedbd0' : '#18202c';
+          flat2dCtx.fillRect(16, h - 42, w - 32, 24);
+        }
+
+        flat2dCtx.fillStyle = currentTheme === 'light' ? '#323942' : '#c7d0dc';
+        flat2dCtx.font = '600 18px "Be Vietnam Pro", sans-serif';
+        flat2dCtx.fillText('Mắt 1D chỉ thấy vệt sáng: ' + shapeLabel, 18, h - 50);
+      }
+
+      updateActiveLab = () => {
+        if (state.playing && state.flatAuto) {
+          state.flatH = Math.sin(state.time * 0.72) * 2.35;
+          slH.value = state.flatH;
+        }
+        roomWalls.visible = state.flatShowRoom;
+
+        const hCm = (state.flatH / R3D) * 5.0;
+        valH.textContent = (hCm >= 0 ? '+' : '') + hCm.toFixed(2) + ' cm';
+
+        sphereMesh.visible = state.flatShape === 'sphere';
+        cubeMesh.visible = state.flatShape !== 'sphere';
+        visitorGroup.position.set(0, state.flatH, 0);
+
+        let poly2D = [];
+        let readoutTitle = '';
+        let readoutFormula = '';
+        let pipLabel = 'Trống trơn';
+
+        if (state.flatShape === 'sphere') {
+          if (Math.abs(state.flatH) <= R3D) {
+            const r3d = Math.sqrt(Math.max(0, R3D * R3D - state.flatH * state.flatH));
+            const rCm = (r3d / R3D) * 5.0;
+            const segs = 48;
+            for (let i = 0; i < segs; i++) {
+              const a = (i / segs) * Math.PI * 2;
+              poly2D.push(new THREE.Vector3(Math.cos(a) * r3d, 0, Math.sin(a) * r3d));
+            }
+            readoutTitle = rCm < 0.15 ? 'Vừa chạm mặt giấy: Một chấm sáng lóe lên!' : 'Hình Vuông thấy một đĩa tròn tự phình ra giữa phòng khóa kín';
+            readoutFormula = `Quả cầu R = 5.00 cm, tâm cách giấy |h| = ${Math.abs(hCm).toFixed(2)} cm → Bán kính lát cắt r = √(25 - h²) = ${rCm.toFixed(2)} cm`;
+            pipLabel = rCm < 0.15 ? '1 chấm' : `r = ${rCm.toFixed(1)} cm`;
+          } else {
+            readoutTitle = 'Quả cầu đang lơ lửng phía ngoài trang giấy';
+            readoutFormula = `|h| = ${Math.abs(hCm).toFixed(2)} cm > 5.00 cm → Dù ở ngay trên đầu, Hình Vuông vẫn hoàn toàn mù tịt`;
+          }
+        } else {
+          cubeMesh.quaternion.identity();
+          if (state.flatShape === 'cubeVertex') cubeMesh.quaternion.copy(vertexFirstQuat);
+          let yOff = state.flatH;
+          if (state.flatShape === 'cubeFace' && Math.abs(yOff) <= cubeHalf) {
+            yOff = Math.max(-cubeHalf + 0.002, Math.min(cubeHalf - 0.002, yOff));
+          }
+          const worldVerts = localCubeVerts.map(v => v.clone().applyQuaternion(cubeMesh.quaternion).add(new THREE.Vector3(0, yOff, 0)));
+          const pts = [];
+          const eps = 1e-4;
+          const addP = (p) => {
+            if (!pts.some(q => (p.x - q.x) ** 2 + (p.z - q.z) ** 2 < 1e-5)) pts.push(p);
+          };
+          worldVerts.forEach(v => { if (Math.abs(v.y) <= eps) addP(new THREE.Vector3(v.x, 0, v.z)); });
+          localCubeEdges.forEach(([ia, ib]) => {
+            const va = worldVerts[ia], vb = worldVerts[ib];
+            if ((va.y < -eps && vb.y > eps) || (va.y > eps && vb.y < -eps)) {
+              const t = -va.y / (vb.y - va.y);
+              addP(new THREE.Vector3(va.x + t * (vb.x - va.x), 0, va.z + t * (vb.z - va.z)));
+            }
+          });
+          if (pts.length >= 3) {
+            const c = new THREE.Vector3();
+            pts.forEach(p => c.add(p));
+            c.divideScalar(pts.length);
+            poly2D = pts.sort((a, b) => Math.atan2(a.z - c.z, a.x - c.x) - Math.atan2(b.z - c.z, b.x - c.x));
+          }
+
+          if (state.flatShape === 'cubeFace') {
+            readoutTitle = poly2D.length >= 4 ? 'Thả thẳng mặt đáy: Hình vuông hiện ra nguyên cỡ rồi tắt phụt' : 'Khối lập phương đã ra khỏi mặt giấy';
+            readoutFormula = poly2D.length >= 4
+              ? 'Lát cắt đứng im là hình vuông 4 cạnh suốt quãng đường đi qua'
+              : 'Chưa chạm mặt phẳng 2D';
+            pipLabel = poly2D.length >= 4 ? 'Vuông 4 cạnh' : 'Trống trơn';
+          } else {
+            const n = poly2D.length;
+            const shapeName = n === 0 ? 'Ngoài trang giấy' : n === 3 ? 'Hình tam giác đều (3 cạnh)' : 'Hình sáu cạnh (3 góc tam giác bị vạt cụt!)';
+            readoutTitle = 'Cắm một đỉnh xuống trước: ' + shapeName;
+            readoutFormula = n === 6 && Math.abs(state.flatH) < 0.14
+              ? 'Ngay lưng chừng khối lập phương: Vết cắt biến thành lục giác đều 6 cạnh bằng nhau!'
+              : `Cùng khối cứng đó nhưng lát cắt đổi từ 1 chấm → Tam giác → Lục giác (${n} cạnh hiện tại)`;
+            pipLabel = n === 0 ? 'Trống trơn' : `${n} cạnh`;
+          }
+        }
+
+        sliceFillMesh.geometry.dispose();
+        clearGroup(sliceRingGroup);
+        if (poly2D.length >= 3) {
+          const pos = [];
+          for (let i = 1; i < poly2D.length - 1; i++) {
+            pos.push(poly2D[0].x, 0, poly2D[0].z, poly2D[i].x, 0, poly2D[i].z, poly2D[i + 1].x, 0, poly2D[i + 1].z);
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          g.computeVertexNormals();
+          sliceFillMesh.geometry = g;
+          sliceFillMesh.visible = true;
+
+          for (let i = 0; i < poly2D.length; i++) {
+            const seg = new THREE.Mesh(sharedUnitCyl, new THREE.MeshBasicMaterial({ color: 0xffc864 }));
+            alignCylinder(seg, poly2D[i], poly2D[(i + 1) % poly2D.length], 0.036);
+            sliceRingGroup.add(seg);
+          }
+        } else {
+          sliceFillMesh.geometry = new THREE.BufferGeometry();
+          sliceFillMesh.visible = false;
+        }
+
+        hudTitle.textContent = readoutTitle;
+        hudFormula.textContent = readoutFormula;
+        drawFlatland2DPip(poly2D, pipLabel);
+      };
+    }
+
+    /* ---------------- LAB 3: TESSERACT SHADOW & CLOSED SAFE ---------------- */
+    function initTesseractLab() {
+      clearGroup(rootGroup);
+      flatlandPip.classList.remove('visible');
+      bgGrid.visible = true;
+      bgGrid.position.y = -2.35;
+      camera.position.set(4.25, 2.95, 5.95);
+      controls.target.set(0, 0.16, 0);
+
+      if (state.tessSub === 'box') {
+        initClosedBoxSubLab();
+        return;
+      }
+
+      setInspectorMeta({
+        title: 'Tại sao trông nó như hộp nhỏ nhốt trong hộp to?',
+        desc: 'Hãy nhìn dọc một hành lang: cánh cửa ở cuối hành lang trông bé tí và nằm lọt thỏm bên trong khung cửa ngay trước mặt bạn. Khối lập phương nhỏ ở giữa kia không hề bé hơn chút nào, nó chỉ đang đứng xa bạn hơn ở hướng thứ tư w!',
+        tryHint: 'Bấm sang nút <em>Xoay kép</em>. Trong phòng 3D, bất kỳ con quay nào cũng phải có một trục đứng yên. Nhưng ở 4D, khối này xoay theo hai mặt phẳng vuông góc cùng lúc nên mọi đỉnh đều trôi như nước!',
+        quote: '"Trong bốn chiều, mọi khối của Tesseract đều bằng nhau, không khối nào to hơn hay đặc biệt hơn. Chỉ có cái bóng ba chiều của nó là méo đi."',
+        chapter: 'Trích Chương 6 · 09:36 - 11:37',
+        ytSec: 576,
+        canvasAria: 'Hình chiếu phối cảnh của siêu lập phương Tesseract từ 4 chiều xuống 3 chiều.',
+        showDepthLegend: true
+      });
+
+      const vertMeshes = VERTS4.map(() => {
+        const m = new THREE.Mesh(sharedUnitSphere, new THREE.MeshStandardMaterial({ roughness: 0.22, metalness: 0.25 }));
+        rootGroup.add(m);
+        return m;
+      });
+
+      const edgeMeshes = EDGES4.map(() => {
+        const m = new THREE.Mesh(sharedUnitCyl, new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.2 }));
+        rootGroup.add(m);
+        return m;
+      });
+
+      const cellFacesMesh = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        new THREE.MeshStandardMaterial({
+          color: 0x3ec4a7,
+          transparent: true,
+          opacity: 0.18,
+          roughness: 0.2,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      rootGroup.add(cellFacesMesh);
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Chọn thí nghiệm Chương 6 hoặc Chương 8</label></div>
+          <div class="full-seg">
+            <button type="button" class="active" data-sub="rotate">Xoay bóng Tesseract</button>
+            <button type="button" data-sub="box">Mở két kín không chạm vách</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Kiểu xoay trong không gian 4 chiều</label></div>
+          <div class="full-seg" id="rot-mode-seg">
+            <button type="button" data-rm="xw">Lộn trong ra ngoài</button>
+            <button type="button" data-rm="clifford">Xoay kép</button>
+            <button type="button" data-rm="manual">Tự kéo tay</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-xw">Góc xoay trộn chiều dài với chiều w (XW)</label>
+            <span class="ctrl-val" id="val-xw">${Math.round(state.angXW * 57.296)}°</span>
+          </div>
+          <input id="sl-xw" type="range" min="-3.14" max="3.14" step="0.01" value="${state.angXW}" />
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-wcam">Độ gần của đèn chiếu 4D (w_cam)</label>
+            <span class="ctrl-val" id="val-wcam">${state.wCam.toFixed(2)}</span>
+          </div>
+          <input id="sl-wcam" type="range" min="2.05" max="5.50" step="0.05" value="${state.wCam}" />
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label for="sel-cell">Tô sáng từng căn phòng 3D trên vỏ Tesseract</label></div>
+          <select id="sel-cell" class="ctrl-select">
+            <option value="all" ${state.cellHighlight === 'all' ? 'selected' : ''}>Chỉ hiện bộ khung 32 thanh sắt cứng</option>
+            <option value="near" ${state.cellHighlight === 'near' ? 'selected' : ''}>Khối đứng gần bạn nhất ở +w (vỏ lớn)</option>
+            <option value="far" ${state.cellHighlight === 'far' ? 'selected' : ''}>Khối đứng xa nhất ở -w (hộp nhỏ ở tâm)</option>
+            <option value="sides" ${state.cellHighlight === 'sides' ? 'selected' : ''}>Hai khối vách bên (bị phối cảnh bóp méo)</option>
+          </select>
+        </div>
+      `;
+
+      controlMount.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => {
+        state.tessSub = b.dataset.sub;
+        initTesseractLab();
+      }));
+
+      const rmBtns = controlMount.querySelectorAll('[data-rm]');
+      const syncRm = () => rmBtns.forEach(b => b.classList.toggle('active', b.dataset.rm === state.rotMode));
+      syncRm();
+
+      const slXW = document.getElementById('sl-xw');
+      const valXW = document.getElementById('val-xw');
+      const slWCam = document.getElementById('sl-wcam');
+      const valWCam = document.getElementById('val-wcam');
+      const selCell = document.getElementById('sel-cell');
+
+      rmBtns.forEach(b => b.addEventListener('click', () => {
+        state.rotMode = b.dataset.rm;
+        syncRm();
+      }));
+      slXW.addEventListener('input', () => {
+        state.rotMode = 'manual';
+        syncRm();
+        state.angXW = Number(slXW.value);
+        valXW.textContent = Math.round(state.angXW * 57.296) + '°';
+      });
+      slWCam.addEventListener('input', () => {
+        state.wCam = Number(slWCam.value);
+        valWCam.textContent = state.wCam.toFixed(2);
+      });
+      selCell.addEventListener('change', () => {
+        state.cellHighlight = selCell.value;
+      });
+
+      const nearColor = new THREE.Color(0xebb04b);
+      const farColor = new THREE.Color(0x3ec4a7);
+
+      updateActiveLab = (dt) => {
+        let yzAngle = 0;
+        if (state.playing && state.rotMode !== 'manual') {
+          state.angXW += dt * 0.6;
+          if (state.angXW > Math.PI) state.angXW -= Math.PI * 2;
+          if (state.rotMode === 'clifford') {
+            yzAngle = state.angXW;
+            state.angYW = Math.sin(state.time * 0.35) * 0.35;
+          } else {
+            state.angYW = 0;
+          }
+          slXW.value = state.angXW;
+          valXW.textContent = Math.round(state.angXW * 57.296) + '°';
+        }
+
+        const angles = { xw: state.angXW, yw: state.angYW, zw: state.angZW, xy: 0, yz: yzAngle };
+        const rotated4 = VERTS4.map(v => transform4D(v, angles));
+        const pts3 = rotated4.map(p4 => project4Dto3D(p4, state.wCam, state.ortho4D).multiplyScalar(1.3));
+
+        rotated4.forEach((p4, i) => {
+          const alpha = THREE.MathUtils.clamp((p4[3] + 1.4) / 2.8, 0, 1);
+          vertMeshes[i].position.copy(pts3[i]);
+          vertMeshes[i].scale.setScalar(0.066 + alpha * 0.036);
+          vertMeshes[i].material.color.copy(farColor).lerp(nearColor, alpha);
+        });
+
+        EDGES4.forEach(([ia, ib, axis], idx) => {
+          const wAvg = 0.5 * (rotated4[ia][3] + rotated4[ib][3]);
+          const alpha = THREE.MathUtils.clamp((wAvg + 1.4) / 2.8, 0, 1);
+          alignCylinder(edgeMeshes[idx], pts3[ia], pts3[ib], axis === 3 ? 0.035 : 0.028);
+          edgeMeshes[idx].material.color.copy(farColor).lerp(nearColor, alpha);
+        });
+
+        cellFacesMesh.geometry.dispose();
+        const quads = [];
+        if (state.cellHighlight === 'near') {
+          quads.push(...CELLS4.find(c => c.axis === 3 && c.sign === 1).squares);
+          cellFacesMesh.material.color.setHex(0xebb04b);
+        } else if (state.cellHighlight === 'far') {
+          quads.push(...CELLS4.find(c => c.axis === 3 && c.sign === -1).squares);
+          cellFacesMesh.material.color.setHex(0x3ec4a7);
+        } else if (state.cellHighlight === 'sides') {
+          CELLS4.filter(c => c.axis !== 3).slice(0, 2).forEach(c => quads.push(...c.squares));
+          cellFacesMesh.material.color.setHex(0x7ea3ff);
+        }
+        if (quads.length > 0) {
+          const pos = [];
+          quads.forEach(([a, b, c, d]) => {
+            pos.push(
+              pts3[a].x, pts3[a].y, pts3[a].z, pts3[b].x, pts3[b].y, pts3[b].z, pts3[c].x, pts3[c].y, pts3[c].z,
+              pts3[a].x, pts3[a].y, pts3[a].z, pts3[c].x, pts3[c].y, pts3[c].z, pts3[d].x, pts3[d].y, pts3[d].z
+            );
+          });
+          const fg = new THREE.BufferGeometry();
+          fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          fg.computeVertexNormals();
+          cellFacesMesh.geometry = fg;
+          cellFacesMesh.visible = true;
+        } else {
+          cellFacesMesh.geometry = new THREE.BufferGeometry();
+          cellFacesMesh.visible = false;
+        }
+
+        hudTitle.textContent = state.rotMode === 'clifford'
+          ? 'Xoay kép 4D (XW + YZ): Mọi đỉnh trôi đồng thời, không có trục cố định'
+          : 'Cái bóng 3D của khối Tesseract: Không cạnh nào co giãn thật!';
+        hudFormula.textContent = `16 đỉnh · 32 cạnh cứng bằng nhau · Thanh vàng ở gần (+w), thanh ngọc ở xa (-w)`;
+      };
+    }
+
+    function initClosedBoxSubLab() {
+      setInspectorMeta({
+        title: 'Lấy ngọc khỏi két sắt đóng kín mà không mở cửa',
+        desc: 'Vẽ một vòng tròn khép kín lên tờ giấy rồi đặt viên bi vào giữa: với con kiến bò trên giấy, viên bi đã bị nhốt kín mít. Nhưng bạn chỉ việc nhấc viên bi lên không trung rồi thả ra ngoài vòng mực! Với một bàn tay thò từ hướng thứ tư w, chiếc két sắt 3D đóng kín 6 mặt của ta cũng trống hơ trống hoác y như vòng tròn giấy đó.',
+        tryHint: 'Kéo thanh trượt từ <code>0%</code> sang <code>100%</code>: ở chặng giữa, viên cầu mờ đi và thu nhỏ vì nó đã "nhấc chân" rời khỏi không gian 3D sang chiều w nên bước qua vách kính mà chẳng hề va chạm.',
+        quote: '"Nhìn Mặt Trăng, sinh vật bốn chiều thấy cùng lúc mặt bên kia, lớp đá bên dưới và phần lõi ở giữa. Chiếc hộp kín của ta cũng hở như vậy."',
+        chapter: 'Trích Chương 8 · 13:07 - 14:57',
+        ytSec: 787,
+        canvasAria: 'Mô phỏng nhấc một quả cầu nhiều lớp thoát khỏi hộp 3D đóng kín 6 mặt bằng cách đi vòng qua trục thứ tư w.',
+        showDepthLegend: false
+      });
+
+      const boxGeo = new THREE.BoxGeometry(2.1, 2.1, 2.1);
+      const sealedBox = new THREE.Mesh(
+        boxGeo,
+        new THREE.MeshStandardMaterial({ color: 0x3ec4a7, transparent: true, opacity: 0.2, roughness: 0.15, depthWrite: false })
+      );
+      sealedBox.position.set(-0.9, 0, 0);
+      sealedBox.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(boxGeo),
+        new THREE.LineBasicMaterial({ color: 0x3ec4a7 })
+      ));
+      rootGroup.add(sealedBox);
+
+      const orbGroup = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18), new THREE.MeshStandardMaterial({ color: 0xffcf70, emissive: 0x885200 }));
+      const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 18), new THREE.MeshStandardMaterial({ color: 0xe07a38, transparent: true, opacity: 0.42, depthWrite: false }));
+      const crust = new THREE.Mesh(new THREE.SphereGeometry(0.52, 28, 20), new THREE.MeshStandardMaterial({ color: 0x9ab4ff, transparent: true, opacity: 0.32, depthWrite: false }));
+      orbGroup.add(core, mantle, crust);
+      rootGroup.add(orbGroup);
+
+      const trailPts = [];
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40;
+        const x = -0.9 + 2.8 * THREE.MathUtils.smoothstep(u, 0.25, 0.75);
+        const wShift = Math.sin(u * Math.PI) * 1.15;
+        trailPts.push(new THREE.Vector3(x, wShift * 0.65, -wShift * 0.55));
+      }
+      rootGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(trailPts),
+        new THREE.LineBasicMaterial({ color: 0xebb04b, transparent: true, opacity: 0.5 })
+      ));
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Chọn thí nghiệm Chương 6 hoặc Chương 8</label></div>
+          <div class="full-seg">
+            <button type="button" data-sub="rotate">Xoay bóng Tesseract</button>
+            <button type="button" class="active" data-sub="box">Mở két kín không chạm vách</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-box-p">Nhấc viên cầu đi vòng qua chiều w</label>
+            <span class="ctrl-val" id="val-box-p">${Math.round(state.boxProgress * 100)}%</span>
+          </div>
+          <input id="sl-box-p" type="range" min="0" max="1" step="0.01" value="${state.boxProgress}" />
+        </div>
+        <div class="switch-row">
+          <label for="chk-box-auto">Tự động nhấc ra rồi đặt lại vào hộp</label>
+          <input id="chk-box-auto" type="checkbox" ${state.boxAuto ? 'checked' : ''} />
+        </div>
+      `;
+
+      controlMount.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => {
+        state.tessSub = b.dataset.sub;
+        initTesseractLab();
+      }));
+
+      const slP = document.getElementById('sl-box-p');
+      const valP = document.getElementById('val-box-p');
+      const chkAuto = document.getElementById('chk-box-auto');
+
+      slP.addEventListener('input', () => {
+        state.boxProgress = Number(slP.value);
+        state.boxAuto = false;
+        chkAuto.checked = false;
+      });
+      chkAuto.addEventListener('change', () => { state.boxAuto = chkAuto.checked; });
+
+      updateActiveLab = () => {
+        if (state.playing && state.boxAuto) {
+          state.boxProgress = 0.5 - 0.5 * Math.cos(state.time * 0.75);
+          slP.value = state.boxProgress;
+        }
+        const u = state.boxProgress;
+        valP.textContent = Math.round(u * 100) + '%';
+
+        const wCoord = Math.sin(u * Math.PI) * 1.4;
+        const xCoord = -0.9 + 2.8 * THREE.MathUtils.smoothstep(u, 0.25, 0.75);
+        const perspScale = 2.2 / (2.2 + wCoord);
+
+        orbGroup.position.set(xCoord, wCoord * 0.65, -wCoord * 0.55);
+        orbGroup.scale.setScalar(perspScale);
+        crust.material.opacity = 0.14 + 0.24 * (1 - wCoord / 1.4);
+        mantle.material.opacity = 0.2 + 0.3 * (1 - wCoord / 1.4);
+
+        const stageMsg = wCoord < 0.12
+          ? (u < 0.5 ? 'Đang bị khóa kín giữa 6 bức tường kính (w = 0)' : 'Đã đáp xuống ngoài hộp mà 6 vách kính vẫn nguyên vẹn (w = 0)!')
+          : `Đang lơ lửng ở độ cao chiều thứ tư w = +${wCoord.toFixed(2)} nên đi xuyên bên trên vách hộp 3D`;
+        hudTitle.textContent = 'Đôi mắt 4D thấy xuyên lõi hành tinh & mở khóa mọi hộp kín';
+        hudFormula.textContent = stageMsg;
+      };
+    }
+
+    /* ---------------- LAB 4: 4D VISITOR SLICING OUR 3D ROOM ---------------- */
+    function initSlice4DLab() {
+      clearGroup(rootGroup);
+      flatlandPip.classList.remove('visible');
+      bgGrid.visible = true;
+      bgGrid.position.y = -2.35;
+      camera.position.set(3.9, 2.8, 5.1);
+      controls.target.set(0, 0.05, 0);
+
+      setInspectorMeta({
+        title: 'Khi một Tesseract thật bay ngang qua phòng khách',
+        desc: 'Giờ đến lượt chúng ta đóng vai anh chàng Hình Vuông ngơ ngác! Nếu một khối Tesseract thật chĩa một góc nhọn bay xuyên qua căn phòng 3D này, mắt bạn không thấy hai hộp lồng nhau đâu. Bạn chỉ thấy từng "lát thịt" 3D của nó hiện ra giữa không khí: từ một chấm nở thành chóp tứ diện, gọt góc thành mặt lục giác, hóa thành viên kim cương 8 mặt rồi bốc hơi!',
+        tryHint: 'Bấm lần lượt ba nút <em>Tứ diện → Tứ diện cụt → Bát diện</em>, rồi tắt công tắc <em>Khung mờ 4D</em> để thấy đúng cảnh tượng kỳ quái mà mắt người 3D thực sự chứng kiến.',
+        quote: '"Đúng lúc Tesseract đi được nửa đường, lát cắt thành một khối tám mặt tam giác đều, trông như hai kim tự tháp úp đáy vào nhau."',
+        chapter: 'Trích Chương 7 · 11:37 - 13:07',
+        ytSec: 697,
+        canvasAria: 'Mô phỏng lát cắt 3 chiều thực tế khi siêu lập phương 4 chiều hoặc siêu cầu bay xuyên qua không gian 3 chiều.',
+        showDepthLegend: false
+      });
+
+      const polySolid = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        new THREE.MeshStandardMaterial({
+          color: 0x3ec4a7,
+          roughness: 0.26,
+          metalness: 0.18,
+          transparent: true,
+          opacity: 0.86,
+          side: THREE.DoubleSide
+        })
+      );
+      rootGroup.add(polySolid);
+
+      const polyEdgesGroup = new THREE.Group();
+      rootGroup.add(polyEdgesGroup);
+
+      const hyperSphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 42, 32),
+        new THREE.MeshStandardMaterial({ color: 0xebb04b, roughness: 0.2, metalness: 0.25, transparent: true, opacity: 0.88 })
+      );
+      rootGroup.add(hyperSphereMesh);
+
+      const ghostGroup = new THREE.Group();
+      const ghostLines = EDGES4.map(() => {
+        const l = new THREE.Line(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: 0x6f86a8, transparent: true, opacity: 0.24 })
+        );
+        ghostGroup.add(l);
+        return l;
+      });
+      rootGroup.add(ghostGroup);
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Chọn vị khách 4D bay qua phòng bạn</label></div>
+          <div class="full-seg" id="vis4d-seg">
+            <button type="button" data-v="vertex">Tesseract (Đỉnh)</button>
+            <button type="button" data-v="cell">Tesseract (Khối)</button>
+            <button type="button" data-v="hypersphere">Siêu cầu 4D</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-w0">Quãng đường đi xuyên qua trục w (w₀)</label>
+            <span class="ctrl-val" id="val-w0">${state.sliceW0.toFixed(2)}</span>
+          </div>
+          <input id="sl-w0" type="range" min="-2.15" max="2.15" step="0.01" value="${state.sliceW0}" />
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Dừng hình tại 3 khoảnh khắc biến thân</label></div>
+          <div class="full-seg" id="slice-stops">
+            <button type="button" data-w="-1.5">Tứ diện</button>
+            <button type="button" data-w="-0.5">Tứ diện cụt</button>
+            <button type="button" data-w="0">Bát diện (w₀=0)</button>
+          </div>
+        </div>
+        <div class="switch-row">
+          <label for="chk-slice-auto">Tự động cho vật 4D trôi xuyên qua phòng</label>
+          <input id="chk-slice-auto" type="checkbox" ${state.sliceAuto ? 'checked' : ''} />
+        </div>
+        <div class="switch-row">
+          <label for="chk-ghost">Bật khung mờ 4D để hiểu lát cắt lấy từ đâu</label>
+          <input id="chk-ghost" type="checkbox" ${state.showGhost4D ? 'checked' : ''} />
+        </div>
+      `;
+
+      const vBtns = controlMount.querySelectorAll('[data-v]');
+      const slW0 = document.getElementById('sl-w0');
+      const valW0 = document.getElementById('val-w0');
+      const chkAuto = document.getElementById('chk-slice-auto');
+      const chkGhost = document.getElementById('chk-ghost');
+
+      const syncV = () => vBtns.forEach(b => b.classList.toggle('active', b.dataset.v === state.visitor4D));
+      syncV();
+
+      vBtns.forEach(b => b.addEventListener('click', () => {
+        state.visitor4D = b.dataset.v;
+        syncV();
+      }));
+      slW0.addEventListener('input', () => {
+        state.sliceW0 = Number(slW0.value);
+        state.sliceAuto = false;
+        chkAuto.checked = false;
+      });
+      controlMount.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
+        state.visitor4D = 'vertex';
+        syncV();
+        state.sliceW0 = Number(b.dataset.w);
+        slW0.value = state.sliceW0;
+        state.sliceAuto = false;
+        chkAuto.checked = false;
+      }));
+      chkAuto.addEventListener('change', () => { state.sliceAuto = chkAuto.checked; });
+      chkGhost.addEventListener('change', () => { state.showGhost4D = chkGhost.checked; });
+
+      updateActiveLab = (dt) => {
+        if (state.playing && state.sliceAuto) {
+          const amp = state.visitor4D === 'vertex' ? 2.12 : 1.55;
+          state.sliceW0 = Math.sin(state.time * 0.58) * amp;
+          slW0.value = state.sliceW0;
+        }
+        if (state.playing) rootGroup.rotation.y += dt * 0.26;
+        const w0 = state.sliceW0;
+        valW0.textContent = (w0 >= 0 ? '+' : '') + w0.toFixed(2);
+
+        if (state.visitor4D === 'hypersphere') {
+          polySolid.visible = false;
+          polyEdgesGroup.visible = false;
+          ghostGroup.visible = false;
+          const R4 = 1.65;
+          if (Math.abs(w0) <= R4) {
+            const r3 = Math.max(0.03, Math.sqrt(R4 * R4 - w0 * w0));
+            hyperSphereMesh.visible = true;
+            hyperSphereMesh.scale.setScalar(r3);
+            hudTitle.textContent = 'Siêu cầu 4D ghé qua: Quả cầu lơ lửng phình to từ hư không';
+            hudFormula.textContent = `Bán kính quả cầu 3D hiện tại r = √(R² - w₀²) = ${r3.toFixed(2)} (không cần mở cửa phòng!)`;
+          } else {
+            hyperSphereMesh.visible = false;
+            hudTitle.textContent = 'Siêu cầu 4D đã bay khuất sang hướng thứ tư';
+            hudFormula.textContent = `|w₀| = ${Math.abs(w0).toFixed(2)} > R (${R4}) → Biến mất không một vết tích`;
+          }
+          return;
+        }
+
+        hyperSphereMesh.visible = false;
+        polySolid.visible = true;
+        polyEdgesGroup.visible = true;
+
+        const isCell = state.visitor4D === 'cell';
+        const basis = isCell ? CELL_FIRST_BASIS : HADAMARD_BASIS;
+        const res = computeTesseractSlice3D(basis, w0, isCell);
+        const scale3 = isCell ? 1.3 : 0.94;
+
+        ghostGroup.visible = state.showGhost4D;
+        if (state.showGhost4D) {
+          const gPts = VERTS4.map(v => {
+            const q = [dot4(basis[0], v), dot4(basis[1], v), dot4(basis[2], v), dot4(basis[3], v) - w0];
+            return project4Dto3D(q, 3.6, false).multiplyScalar(scale3);
+          });
+          EDGES4.forEach(([ia, ib], idx) => {
+            ghostLines[idx].geometry.setFromPoints([gPts[ia], gPts[ib]]);
+          });
+        }
+
+        polySolid.geometry.dispose();
+        clearGroup(polyEdgesGroup);
+
+        if (res.faceCount > 0) {
+          const scaledPos = res.positions.map(v => v * scale3);
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(scaledPos, 3));
+          g.computeVertexNormals();
+          polySolid.geometry = g;
+
+          res.edges.forEach(([a, b]) => {
+            const seg = new THREE.Mesh(sharedUnitCyl, new THREE.MeshBasicMaterial({ color: 0xebb04b }));
+            alignCylinder(seg, a.clone().multiplyScalar(scale3), b.clone().multiplyScalar(scale3), 0.032);
+            polyEdgesGroup.add(seg);
+          });
+        } else if (res.vertCount === 1) {
+          const tip = new THREE.Mesh(sharedUnitSphere, new THREE.MeshBasicMaterial({ color: 0xebb04b }));
+          tip.position.copy(res.points[0]).multiplyScalar(scale3);
+          tip.scale.setScalar(0.11);
+          polyEdgesGroup.add(tip);
+          polySolid.geometry = new THREE.BufferGeometry();
+        } else {
+          polySolid.geometry = new THREE.BufferGeometry();
+        }
+
+        if (isCell) {
+          hudTitle.textContent = res.faceCount === 6
+            ? 'Đi thẳng mặt khối trước: Một khối lập phương bỗng hiện ra đứng im!'
+            : 'Khối Tesseract đã đi qua khỏi căn phòng 3D';
+          hudFormula.textContent = res.faceCount === 6
+            ? 'Giữ nguyên 8 đỉnh · 12 cạnh · 6 mặt vuông không đổi cỡ rồi tắt phụt'
+            : 'Không còn cắt qua không gian 3D (|w₀| > 1)';
+        } else {
+          let shapeName = 'Chưa chạm vào không gian 3D';
+          const triCount = res.faceSides.filter(s => s === 3).length;
+          const hexCount = res.faceSides.filter(s => s === 6).length;
+          if (res.vertCount === 1 && res.faceCount === 0) shapeName = 'Một hạt sáng vừa chạm vào phòng!';
+          else if (res.faceCount === 4 && triCount === 4) shapeName = 'Hình chóp tứ diện đều (4 mặt tam giác)';
+          else if (res.faceCount === 8 && hexCount === 4) shapeName = 'Tứ diện cụt (4 mặt tam giác + 4 mặt lục giác 6 cạnh)';
+          else if (res.faceCount === 8 && triCount === 8) shapeName = 'Bát diện đều (hai kim tự tháp úp đáy giữa chặng!)';
+
+          hudTitle.textContent = shapeName;
+          hudFormula.textContent = `Đếm trực tiếp: ${res.vertCount} đỉnh · ${res.edgeCount} cạnh · ${res.faceCount} mặt (Định lý Euler V - E + F = ${res.faceCount ? res.vertCount - res.edgeCount + res.faceCount : 0})`;
+        }
+      };
+    }
+
+    /* ---------------- LAB 5: INTERSTELLAR, MINKOWSKI & EXTRA DIMS ---------------- */
+    function initPhysicsLab() {
+      clearGroup(rootGroup);
+      rootGroup.rotation.set(0, 0, 0);
+      flatlandPip.classList.remove('visible');
+
+      if (state.physSub === 'minkowski') {
+        initMinkowskiSubLab();
+        return;
+      }
+      if (state.physSub === 'calabi') {
+        initCalabiSubLab();
+        return;
+      }
+
+      bgGrid.visible = false;
+      camera.position.set(0.4, 1.1, 6.2);
+      controls.target.set(0, 0, 0);
+
+      setInspectorMeta({
+        title: 'Khi điện ảnh trải cuộn phim thời gian thành kệ sách',
+        desc: 'Cấu trúc mang tên Tesseract trong Interstellar là một cú đánh tráo đầy chất thơ: thay vì chiều không gian thứ tư của hình học, đoàn phim xếp hàng nghìn khoảnh khắc quá khứ của phòng ngủ Murph thành một mê cung hành lang để Cooper bơi tới đúng ngày muốn chọn và gảy lực hấp dẫn lên kim đồng hồ!',
+        tryHint: 'Bấm nút <em>Gảy dây hấp dẫn gửi mã Morse S-T-A-Y</em> để thấy xung trọng lực làm rung các sợi dây thời gian và giật kim giây đồng hồ theo nhịp chấm gạch.',
+        quote: '"Hai thứ dùng chung một cái tên nhưng là hai ý tưởng khác nhau: Tesseract toán học không chứa thời gian, còn phim vẽ thời gian thành hướng để đi lại."',
+        chapter: 'Trích Chương 1 & 9 · 14:57 - 16:36',
+        ytSec: 897,
+        canvasAria: 'Mô phỏng mạng lưới phòng ngủ lặp lại của Murph trong Interstellar và chiếc đồng hồ nhận mã Morse.',
+        showDepthLegend: false
+      });
+
+      const latticeGroup = new THREE.Group();
+      rootGroup.add(latticeGroup);
+
+      const cellEdgesGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.75, 1.75, 1.75));
+      const warmLineMat = new THREE.LineBasicMaterial({ color: 0xd99b38, transparent: true, opacity: 0.34 });
+      const shelfMat = new THREE.MeshStandardMaterial({ color: 0x3ec4a7, transparent: true, opacity: 0.25, roughness: 0.4 });
+
+      const roomCells = [];
+      for (let ix = -2; ix <= 2; ix++) {
+        for (let iy = -1; iy <= 1; iy++) {
+          for (let iz = -3; iz <= 1; iz++) {
+            if (ix === 0 && iy === 0 && iz >= 0) continue;
+            const cell = new THREE.LineSegments(cellEdgesGeo, warmLineMat);
+            cell.userData = { baseZ: iz * 2.35 };
+            cell.position.set(ix * 2.35, iy * 2.25, iz * 2.35);
+            if (Math.abs(ix) <= 1 && Math.abs(iy) <= 1) {
+              const slat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.14), shelfMat);
+              slat.position.y = -0.35;
+              cell.add(slat);
+            }
+            latticeGroup.add(cell);
+            roomCells.push(cell);
+          }
+        }
+      }
+
+      const stringMeshes = [];
+      for (let s = -6; s <= 6; s++) {
+        if (s === 0) continue;
+        const sm = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.012, 0.012, 14, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffc86b, transparent: true, opacity: 0.42 })
+        );
+        sm.position.set(s * 0.48, 0, -2.2);
+        rootGroup.add(sm);
+        stringMeshes.push(sm);
+      }
+
+      const watchGroup = new THREE.Group();
+      watchGroup.position.set(0, 0.05, 1.15);
+      const bezel = new THREE.Mesh(
+        new THREE.TorusGeometry(0.92, 0.075, 16, 48),
+        new THREE.MeshStandardMaterial({ color: 0xd8dee9, metalness: 0.7, roughness: 0.25 })
+      );
+      const dial = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.88, 0.88, 0.06, 42),
+        new THREE.MeshStandardMaterial({ color: 0x111722, roughness: 0.5 })
+      );
+      dial.rotation.x = Math.PI / 2;
+      watchGroup.add(bezel, dial);
+
+      for (let h = 0; h < 12; h++) {
+        const tick = new THREE.Mesh(
+          new THREE.BoxGeometry(h % 3 === 0 ? 0.05 : 0.025, h % 3 === 0 ? 0.14 : 0.08, 0.03),
+          new THREE.MeshBasicMaterial({ color: 0xeef2f7 })
+        );
+        const a = (h / 12) * Math.PI * 2;
+        tick.position.set(Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0.04);
+        tick.rotation.z = -a;
+        watchGroup.add(tick);
+      }
+
+      const secondHandPivot = new THREE.Group();
+      secondHandPivot.position.z = 0.06;
+      const secondHand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.032, 0.68, 0.02),
+        new THREE.MeshBasicMaterial({ color: 0xebb04b })
+      );
+      secondHand.position.y = 0.24;
+      secondHandPivot.add(secondHand);
+      watchGroup.add(secondHandPivot);
+
+      const pulseRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.96, 1.04, 48),
+        new THREE.MeshBasicMaterial({ color: 0xebb04b, transparent: true, opacity: 0, side: THREE.DoubleSide })
+      );
+      watchGroup.add(pulseRing);
+      rootGroup.add(watchGroup);
+
+      const STAY_MORSE = [1, 1, 1, 0, 3, 0, 1, 3, 0, 3, 1, 3, 3];
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Ba góc nhìn Vật lý (Chương 9 đến 13)</label></div>
+          <div class="full-seg">
+            <button type="button" class="active" data-ps="murph">Phòng Murph</button>
+            <button type="button" data-ps="minkowski">Nón ánh sáng</button>
+            <button type="button" data-ps="calabi">Chiều cuộn 10D</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-murph-t">Bơi dọc hành lang các ngày của phòng Murph</label>
+            <span class="ctrl-val" id="val-murph-t">+${state.murphTimeShift.toFixed(1)} năm</span>
+          </div>
+          <input id="sl-murph-t" type="range" min="0" max="10" step="0.1" value="${state.murphTimeShift}" />
+        </div>
+        <button class="primary-action-btn" type="button" id="btn-morse">Gảy dây hấp dẫn gửi mã Morse (S-T-A-Y)</button>
+      `;
+
+      controlMount.querySelectorAll('[data-ps]').forEach(b => b.addEventListener('click', () => {
+        state.physSub = b.dataset.ps;
+        initPhysicsLab();
+      }));
+
+      const slT = document.getElementById('sl-murph-t');
+      const valT = document.getElementById('val-murph-t');
+      slT.addEventListener('input', () => {
+        state.murphTimeShift = Number(slT.value);
+        valT.textContent = `+${state.murphTimeShift.toFixed(1)} năm`;
+      });
+
+      document.getElementById('btn-morse').addEventListener('click', () => {
+        state.morseActive = true;
+        state.morseTimer = 0;
+      });
+
+      updateActiveLab = (dt) => {
+        const shift = (state.murphTimeShift + (state.playing ? state.time * 0.45 : 0)) % 2.35;
+        roomCells.forEach(c => { c.position.z = c.userData.baseZ + shift; });
+
+        let morseKick = 0;
+        let morseStatus = 'Bấm nút bên phải để gảy dây trọng lực làm giật kim giây chiếc đồng hồ';
+        if (state.morseActive) {
+          state.morseTimer += dt * 3.4;
+          const idx = Math.floor(state.morseTimer);
+          if (idx >= STAY_MORSE.length) {
+            state.morseActive = false;
+            pulseRing.material.opacity = 0;
+          } else {
+            const sym = STAY_MORSE[idx];
+            const frac = state.morseTimer - idx;
+            if (sym > 0 && frac < (sym === 3 ? 0.78 : 0.38)) {
+              morseKick = 0.22;
+              pulseRing.scale.setScalar(1 + frac * 0.55);
+              pulseRing.material.opacity = 0.75 * (1 - frac);
+            } else {
+              pulseRing.material.opacity = 0;
+            }
+            morseStatus = `Kim giây đang giật mã Morse S-T-A-Y (... - .- -.--) · Nhịp ${idx + 1}/${STAY_MORSE.length}`;
+          }
+        }
+
+        secondHandPivot.rotation.z = -Math.floor(state.time * 2) * 0.1047 - morseKick;
+        stringMeshes.forEach((sm, i) => {
+          sm.position.x = (i - 6 + (i >= 6 ? 1 : 0)) * 0.48 + Math.sin(state.time * 6 + i) * (morseKick * 0.18);
+        });
+
+        hudTitle.textContent = 'Mê cung thời gian của Cooper: Mỗi ô lưới là một ngày của Murph';
+        hudFormula.textContent = morseStatus;
+      };
+    }
+
+    function initMinkowskiSubLab() {
+      bgGrid.visible = true;
+      bgGrid.position.y = -2.4;
+      camera.position.set(4.1, 2.3, 5.1);
+      controls.target.set(0, 0, 0);
+
+      setInspectorMeta({
+        title: 'Dấu trừ nhỏ xíu cấm bạn quay về ngày hôm qua',
+        desc: 'Tại sao ta gọi thời gian là chiều thứ tư của không-thời gian mà không quay đầu đi ngược lại được như rẽ trái rẽ phải? Vì trong công thức của Minkowski (1908), riêng thời gian mang dấu trừ (-c²Δt²). Dấu trừ đó nhốt mọi hành trình của bạn vào bên trong chiếc phễu Nón ánh sáng!',
+        tryHint: 'Kéo thanh <em>Tốc độ di chuyển</em> vượt qua mốc <code>1.00 c</code>: tia quỹ đạo lập tức bật ra ngoài phễu ánh sáng (Δs² đổi sang dấu dương), vùng bị luật nhân quả cấm tiệt.',
+        quote: '"Khi tính khoảng cách giữa hai sự kiện, phần thời gian mang dấu trừ. Thời gian không thể xoay thành một hướng không gian, dù bạn nhìn từ đâu."',
+        chapter: 'Trích Chương 10 · 16:36 - 18:33',
+        ytSec: 996,
+        canvasAria: 'Mô phỏng Nón ánh sáng không-thời gian Minkowski giải thích dấu trừ nhân quả.',
+        showDepthLegend: false
+      });
+
+      const coneGeo = new THREE.ConeGeometry(2.1, 2.1, 40, 1, true);
+      const coneMat = new THREE.MeshStandardMaterial({
+        color: 0xebb04b,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const upperCone = new THREE.Mesh(coneGeo, coneMat);
+      upperCone.position.y = 1.05;
+      upperCone.rotation.x = Math.PI;
+      const lowerCone = new THREE.Mesh(coneGeo, coneMat);
+      lowerCone.position.y = -1.05;
+      rootGroup.add(upperCone, lowerCone);
+
+      const nowPlane = new THREE.Mesh(
+        new THREE.RingGeometry(0.08, 2.5, 48),
+        new THREE.MeshBasicMaterial({ color: 0x3ec4a7, transparent: true, opacity: 0.2, side: THREE.DoubleSide })
+      );
+      nowPlane.rotation.x = -Math.PI / 2;
+      rootGroup.add(nowPlane);
+
+      const worldLine = new THREE.Mesh(sharedUnitCyl, new THREE.MeshStandardMaterial({ color: 0x3ec4a7, roughness: 0.2 }));
+      const eventDot = new THREE.Mesh(sharedUnitSphere, new THREE.MeshStandardMaterial({ color: 0x3ec4a7 }));
+      eventDot.scale.setScalar(0.11);
+      rootGroup.add(worldLine, eventDot);
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Ba góc nhìn Vật lý (Chương 9 đến 13)</label></div>
+          <div class="full-seg">
+            <button type="button" data-ps="murph">Phòng Murph</button>
+            <button type="button" class="active" data-ps="minkowski">Nón ánh sáng</button>
+            <button type="button" data-ps="calabi">Chiều cuộn 10D</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-beta">Tốc độ di chuyển so với ánh sáng (v / c)</label>
+            <span class="ctrl-val" id="val-beta">${state.minkBeta.toFixed(2)} c</span>
+          </div>
+          <input id="sl-beta" type="range" min="0" max="1.35" step="0.01" value="${state.minkBeta}" />
+        </div>
+      `;
+
+      controlMount.querySelectorAll('[data-ps]').forEach(b => b.addEventListener('click', () => {
+        state.physSub = b.dataset.ps;
+        initPhysicsLab();
+      }));
+
+      const slB = document.getElementById('sl-beta');
+      const valB = document.getElementById('val-beta');
+      slB.addEventListener('input', () => {
+        state.minkBeta = Number(slB.value);
+        valB.textContent = state.minkBeta.toFixed(2) + ' c';
+      });
+
+      updateActiveLab = () => {
+        const beta = state.minkBeta;
+        const ct = 1.85;
+        const dx = beta * ct;
+        const ds2 = dx * dx - ct * ct;
+        const ang = state.playing ? state.time * 0.5 : 0.4;
+        const pEnd = new THREE.Vector3(Math.cos(ang) * dx, ct, Math.sin(ang) * dx);
+        const pStart = pEnd.clone().negate();
+
+        alignCylinder(worldLine, pStart, pEnd, 0.035);
+        eventDot.position.copy(pEnd);
+
+        let col = 0x3ec4a7;
+        let regime = 'Nằm gọn trong phễu ánh sáng (v < c, Δs² < 0): Nhân quả an toàn';
+        if (Math.abs(beta - 1.0) < 0.03) {
+          col = 0xebb04b;
+          regime = 'Trượt đúng trên thành phễu (v = c, Δs² = 0): Hạt ánh sáng';
+        } else if (beta > 1.0) {
+          col = 0xe05d5d;
+          regime = 'Văng khỏi phễu ánh sáng (v > c, Δs² > 0): Bị dấu trừ Minkowski chặn đứng!';
+        }
+        worldLine.material.color.setHex(col);
+        eventDot.material.color.setHex(col);
+
+        hudTitle.textContent = regime;
+        hudFormula.textContent = `Quãng đường Δx = ${dx.toFixed(2)}, Thời gian cΔt = ${ct.toFixed(2)} → Δs² = Δx² - c²Δt² = ${ds2.toFixed(2)}`;
+      };
+    }
+
+    function initCalabiSubLab() {
+      bgGrid.visible = true;
+      bgGrid.position.y = -2.4;
+      camera.position.set(3.7, 2.3, 4.8);
+      controls.target.set(0, 0, 0);
+
+      setInspectorMeta({
+        title: 'Con kiến trên sợi dây phơi và phép cân mỏng hơn sợi tóc',
+        desc: 'Nhìn sợi dây cáp treo cách xa trăm mét, bạn thề nó chỉ là đường kẻ 1 chiều. Nhưng zoom sát lại gần, con kiến trên dây lại bò vòng tròn quanh thân ống được! Lý thuyết dây đoán rằng tại mọi điểm quanh bạn có tới 6 chiều phụ cuộn tròn thành hình Calabi-Yau nhỏ đến mức mắt thường bỏ sót.',
+        tryHint: 'Kéo thanh <em>Kính hiển vi</em> từ <code>1x</code> lên <code>100x</code> để biến sợi chỉ mảnh thành ống trụ và đánh thức hình xoắn Calabi-Yau; sau đó bấm thử <code>d = 2</code> để xem lực hấp dẫn lẽ ra phải tụt nhanh thế nào!',
+        quote: '"Họ kiểm tra quy luật xa gấp đôi, lực hút yếu 4 lần, xuống tới khoảng cách 52 micro mét mỏng hơn sợi tóc. Tới đó, quy luật vẫn đúng, chưa thấy sai lệch nào."',
+        chapter: 'Trích Chương 11 & 12 · 18:33 - 22:04',
+        ytSec: 1113,
+        canvasAria: 'Mô phỏng phóng đại sợi dây 1 chiều thành ống trụ Kaluza-Klein và đa tạp cuộn Calabi-Yau 6 chiều.',
+        showDepthLegend: false
+      });
+
+      const cylGeo = new THREE.CylinderGeometry(1, 1, 5.4, 32, 1, true);
+      cylGeo.rotateZ(Math.PI / 2);
+      const kkTube = new THREE.Mesh(
+        cylGeo,
+        new THREE.MeshStandardMaterial({ color: 0x3ec4a7, transparent: true, opacity: 0.25, wireframe: true })
+      );
+      rootGroup.add(kkTube);
+
+      const spiralLine = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({ color: 0xebb04b })
+      );
+      rootGroup.add(spiralLine);
+
+      const cyGroup = new THREE.Group();
+      const petals = 5;
+      for (let k = 0; k < petals; k++) {
+        const torusKnot = new THREE.Mesh(
+          new THREE.TorusKnotGeometry(0.68, 0.13, 96, 16, 2, 3),
+          new THREE.MeshStandardMaterial({
+            color: k % 2 === 0 ? 0x7ea3ff : 0x3ec4a7,
+            roughness: 0.28,
+            metalness: 0.25,
+            transparent: true,
+            opacity: 0.72
+          })
+        );
+        torusKnot.rotation.set((k * Math.PI) / petals, (k * 2 * Math.PI) / petals, 0);
+        cyGroup.add(torusKnot);
+      }
+      rootGroup.add(cyGroup);
+
+      controlMount.innerHTML = `
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Ba góc nhìn Vật lý (Chương 9 đến 13)</label></div>
+          <div class="full-seg">
+            <button type="button" data-ps="murph">Phòng Murph</button>
+            <button type="button" data-ps="minkowski">Nón ánh sáng</button>
+            <button type="button" class="active" data-ps="calabi">Chiều cuộn 10D</button>
+          </div>
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row">
+            <label for="sl-kk-zoom">Kính hiển vi soi sợi dây không gian</label>
+            <span class="ctrl-val" id="val-kk-zoom">${Math.round(1 + state.kkZoom * 99)}x</span>
+          </div>
+          <input id="sl-kk-zoom" type="range" min="0.02" max="1" step="0.01" value="${state.kkZoom}" />
+        </div>
+        <div class="ctrl-block">
+          <div class="ctrl-label-row"><label>Thử cho lực hấp dẫn rò sang d chiều phụ</label></div>
+          <div class="full-seg" id="extra-d-seg">
+            <button type="button" data-ed="0">d = 0 (3D)</button>
+            <button type="button" data-ed="1">d = 1</button>
+            <button type="button" data-ed="2">d = 2</button>
+            <button type="button" data-ed="6">d = 6 (Dây)</button>
+          </div>
+        </div>
+      `;
+
+      controlMount.querySelectorAll('[data-ps]').forEach(b => b.addEventListener('click', () => {
+        state.physSub = b.dataset.ps;
+        initPhysicsLab();
+      }));
+
+      const slZ = document.getElementById('sl-kk-zoom');
+      const valZ = document.getElementById('val-kk-zoom');
+      slZ.addEventListener('input', () => {
+        state.kkZoom = Number(slZ.value);
+        valZ.textContent = Math.round(1 + state.kkZoom * 99) + 'x';
+      });
+
+      const edBtns = controlMount.querySelectorAll('[data-ed]');
+      const syncEd = () => edBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.ed) === state.extraDims));
+      syncEd();
+      edBtns.forEach(b => b.addEventListener('click', () => {
+        state.extraDims = Number(b.dataset.ed);
+        syncEd();
+      }));
+
+      updateActiveLab = (dt) => {
+        const rTube = 0.03 + state.kkZoom * 0.85;
+        kkTube.scale.set(1, rTube, rTube);
+
+        const sPts = [];
+        for (let i = 0; i <= 140; i++) {
+          const u = i / 140;
+          const x = -2.7 + u * 5.4;
+          const a = u * Math.PI * 12 + state.time * 1.8;
+          sPts.push(new THREE.Vector3(x, Math.cos(a) * rTube * 1.02, Math.sin(a) * rTube * 1.02));
+        }
+        spiralLine.geometry.setFromPoints(sPts);
+
+        const cyScale = Math.max(0.001, (state.kkZoom - 0.35) * 1.55);
+        cyGroup.visible = state.kkZoom > 0.36;
+        cyGroup.scale.setScalar(cyScale);
+        if (state.playing) {
+          cyGroup.rotation.y += dt * 0.48;
+          cyGroup.rotation.x += dt * 0.25;
+        }
+
+        const factor = Math.pow(2, 2 + state.extraDims);
+        hudTitle.textContent = state.kkZoom < 0.25
+          ? 'Nhìn từ xa: Sợi cáp trông hệt như một sợi chỉ 1 chiều'
+          : 'Zoom sát mặt ống: Lộ ra chiều bò vòng quanh của kiến & khối cuộn Calabi-Yau!';
+        hudFormula.textContent = `Nếu có d = ${state.extraDims} chiều phụ: xa gấp đôi → lực hút yếu đi ${factor} lần (Cân xoắn đo ở 52 µm: vẫn yếu đúng 4 lần)`;
+      };
+    }
+
+    /* =========================================================================
+       6. WAI-ARIA Tablist Navigation, Play/Reset & Chapter Stepper
+       ========================================================================= */
+    const labTabBtns = Array.from(document.querySelectorAll('.lab-tab'));
+    const workbenchEl = document.getElementById('lab-workbench');
+
+    const LAB_DEFAULT_CHAPTER = {
+      tesseract: 6,
+      extrude: 5,
+      flatland: 3,
+      slice4d: 7,
+      physics: 9
+    };
+
+    function switchLab(labName, keepChapter = false) {
+      state.lab = labName;
+      if (!keepChapter) state.activeChapter = LAB_DEFAULT_CHAPTER[labName] || 6;
+
+      labTabBtns.forEach(b => {
+        const active = b.dataset.lab === labName;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+        b.setAttribute('tabindex', active ? '0' : '-1');
+        if (active) workbenchEl.setAttribute('aria-labelledby', b.id);
+      });
+
+      rootGroup.rotation.set(0, 0, 0);
+      if (labName === 'extrude') initExtrudeLab();
+      else if (labName === 'flatland') initFlatlandLab();
+      else if (labName === 'tesseract') initTesseractLab();
+      else if (labName === 'slice4d') initSlice4DLab();
+      else if (labName === 'physics') initPhysicsLab();
+
+      updateChapterStepperUI();
+    }
+
+    labTabBtns.forEach((b, idx) => {
+      b.addEventListener('click', () => switchLab(b.dataset.lab, false));
+      b.addEventListener('keydown', (e) => {
+        let targetIdx = -1;
+        if (e.key === 'ArrowRight') targetIdx = (idx + 1) % labTabBtns.length;
+        else if (e.key === 'ArrowLeft') targetIdx = (idx - 1 + labTabBtns.length) % labTabBtns.length;
+        else if (e.key === 'Home') targetIdx = 0;
+        else if (e.key === 'End') targetIdx = labTabBtns.length - 1;
+        if (targetIdx >= 0) {
+          e.preventDefault();
+          labTabBtns[targetIdx].focus();
+          switchLab(labTabBtns[targetIdx].dataset.lab, false);
+        }
+      });
+    });
+
+    const playBtn = document.getElementById('btn-play-toggle');
+    function togglePlay() {
+      state.playing = !state.playing;
+      playBtn.textContent = state.playing ? 'Tạm dừng' : 'Chạy chuyển động';
+    }
+    playBtn.textContent = state.playing ? 'Tạm dừng' : 'Chạy chuyển động';
+    playBtn.addEventListener('click', togglePlay);
+
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      switchLab(state.lab, true);
+    });
+
+    function loadChapterPreset(chObj, scrollStage = false) {
+      state.activeChapter = chObj.i;
+      const p = chObj.p;
+      if (p.dim !== undefined) state.dim = p.dim;
+      if (p.shape) state.flatShape = p.shape;
+      if (p.sub && p.lab === 'tesseract') state.tessSub = p.sub;
+      if (p.rotMode) state.rotMode = p.rotMode;
+      if (p.visitor) state.visitor4D = p.visitor;
+      if (p.sub && p.lab === 'physics') state.physSub = p.sub;
+      if (p.zoom !== undefined) state.kkZoom = p.zoom;
+      if (p.extraD !== undefined) state.extraDims = p.extraD;
+      if (p.morse) {
+        state.morseActive = true;
+        state.morseTimer = 0;
+      }
+      switchLab(p.lab, true);
+      // Overlay the specific chapter's Feynman narrative right inside the inspector!
+      inspDesc.textContent = chObj.f;
+      inspChapter.textContent = `Đang xem Chương ${chObj.i} · ${chObj.sl} - ${chObj.el}`;
+      inspYtLink.href = `https://www.youtube.com/watch?v=TjCUWLHHm2M&t=${Math.floor(chObj.s)}s`;
+
+      if (scrollStage) {
+        document.getElementById('stage-section').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    }
+
+    prevChBtn.addEventListener('click', () => {
+      if (state.activeChapter > 1) {
+        const prev = CHAPTERS.find(c => c.i === state.activeChapter - 1);
+        if (prev) loadChapterPreset(prev, false);
+      }
+    });
+    nextChBtn.addEventListener('click', () => {
+      if (state.activeChapter < 13) {
+        const next = CHAPTERS.find(c => c.i === state.activeChapter + 1);
+        if (next) loadChapterPreset(next, false);
+      }
+    });
+
+    /* =========================================================================
+       7. Render 4-Act Editorial Syllabus & Searchable Transcript with Empty State
+       ========================================================================= */
+    const actsMount = document.getElementById('acts-mount');
+    const trFilter = document.getElementById('tr-chapter-filter');
+    const trSearch = document.getElementById('tr-search');
+    const trMount = document.getElementById('tr-mount');
+    const trStats = document.getElementById('tr-stats');
+    let trMode = 'prose';
+
+    ACTS.forEach(act => {
+      const actChs = CHAPTERS.filter(c => c.act === act.id);
+      const row = document.createElement('div');
+      row.className = 'act-row';
+      row.innerHTML = `
+        <div class="act-intro">
+          <h3>${act.title}</h3>
+          <p>${act.desc}</p>
+        </div>
+        <div class="act-chapters"></div>
+      `;
+      const listEl = row.querySelector('.act-chapters');
+      actChs.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'syllabus-item';
+        btn.dataset.ch = String(ch.i);
+        btn.innerHTML = `
+          <span class="syl-time">Ch.${ch.i} · ${ch.sl}</span>
+          <span class="syl-body">
+            <strong>${ch.t}</strong>
+            <span>${ch.f}</span>
+          </span>
+          <span class="syl-action">${ch.p.label} →</span>
+        `;
+        btn.addEventListener('click', () => loadChapterPreset(ch, true));
+        listEl.appendChild(btn);
+      });
+      actsMount.appendChild(row);
+    });
+
+    CHAPTERS.forEach(ch => {
+      const opt = document.createElement('option');
+      opt.value = String(ch.i);
+      opt.textContent = `Chương ${ch.i} (${ch.sl}): ${ch.t}`;
+      trFilter.appendChild(opt);
+    });
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function highlightText(text, q) {
+      const safe = escapeHtml(text);
+      if (!q) return safe;
+      const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp(`(${escQ})`, 'gi'), '<mark class="hl">$1</mark>');
+    }
+
+    function fmtSec(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getFilteredTranscript() {
+      const q = trSearch.value.trim().toLowerCase();
+      const chVal = trFilter.value;
+      const out = [];
+      let totalCues = 0;
+
+      for (const ch of CHAPTERS) {
+        if (chVal !== 'all' && String(ch.i) !== chVal) continue;
+        const matchingCues = q
+          ? ch.c.filter(([, txt]) => txt.toLowerCase().includes(q))
+          : ch.c;
+        if (matchingCues.length > 0 || (q && ch.f.toLowerCase().includes(q))) {
+          const usedCues = matchingCues.length > 0 ? matchingCues : ch.c;
+          out.push({ ch, cues: usedCues });
+          totalCues += usedCues.length;
+        }
+      }
+      return { out, totalCues, rawQuery: trSearch.value.trim() };
+    }
+
+    function renderTranscript() {
+      const { out, totalCues, rawQuery } = getFilteredTranscript();
+      trStats.textContent = out.length === 0
+        ? `Không tìm thấy câu thoại nào khớp với "${rawQuery}".`
+        : `Đang hiển thị ${out.length} chương (${totalCues} câu thoại gốc).`;
+      trMount.innerHTML = '';
+
+      if (out.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.innerHTML = `
+          <h3>Không tìm thấy đoạn thoại nào khớp từ khóa</h3>
+          <p>Thử tìm các từ xuất hiện trong video như <em>Tesseract</em>, <em>Hình Vuông</em>, <em>Pythagoras</em>, <em>Murph</em> hoặc <em>52 micro mét</em>.</p>
+          <button class="copy-btn" type="button" id="btn-clear-filter">Xóa bộ lọc tìm kiếm</button>
+        `;
+        trMount.appendChild(empty);
+        document.getElementById('btn-clear-filter').addEventListener('click', () => {
+          trSearch.value = '';
+          trFilter.value = 'all';
+          renderTranscript();
+          trSearch.focus();
+        });
+        return;
+      }
+
+      for (const { ch, cues } of out) {
+        const art = document.createElement('article');
+        art.className = 'tr-chapter';
+        const ytUrl = `https://www.youtube.com/watch?v=TjCUWLHHm2M&t=${Math.floor(ch.s)}s`;
+
+        let bodyHtml = '';
+        if (trMode === 'prose' && !rawQuery) {
+          const joined = cues.map(c => c[1]).join(' ');
+          bodyHtml = `<p class="tr-prose">${escapeHtml(joined)}</p>`;
+        } else {
+          bodyHtml = `<div class="tr-cues">` + cues.map(([sec, txt]) => `
+            <div class="tr-cue-row">
+              <a class="tr-cue-time" href="https://www.youtube.com/watch?v=TjCUWLHHm2M&t=${Math.floor(sec)}s" target="_blank" rel="noopener">${fmtSec(sec)}</a>
+              <div>${highlightText(txt, rawQuery)}</div>
+            </div>
+          `).join('') + `</div>`;
+        }
+
+        art.innerHTML = `
+          <div class="tr-chapter-head">
+            <h3>Chương ${ch.i}: ${escapeHtml(ch.t)} (${ch.sl} - ${ch.el})</h3>
+            <div class="tr-chapter-actions">
+              <button class="tr-link-btn" type="button" data-sim="${ch.i}">Nạp lên sân khấu 3D</button>
+              <button class="tr-link-btn" type="button" data-copych="${ch.i}">Chép chương</button>
+              <a href="${ytUrl}" target="_blank" rel="noopener">YouTube ↗</a>
+            </div>
+          </div>
+          <div class="tr-feynman-note"><strong>Diễn giải Feynman:</strong> ${highlightText(ch.f, rawQuery)}</div>
+          ${bodyHtml}
+        `;
+        trMount.appendChild(art);
+      }
+
+      trMount.querySelectorAll('[data-sim]').forEach(b => {
+        b.addEventListener('click', () => {
+          const ch = CHAPTERS.find(c => String(c.i) === b.dataset.sim);
+          if (ch) loadChapterPreset(ch, true);
+        });
+      });
+
+      trMount.querySelectorAll('[data-copych]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const ch = CHAPTERS.find(c => String(c.i) === b.dataset.copych);
+          if (!ch) return;
+          const text = `Chương ${ch.i}: ${ch.t} (${ch.sl} - ${ch.el})\n[Góc nhìn Feynman]: ${ch.f}\n\n` + ch.c.map(c => c[1]).join(' ');
+          await navigator.clipboard.writeText(text);
+          const old = b.textContent;
+          b.textContent = 'Đã chép!';
+          setTimeout(() => { b.textContent = old; }, 1400);
+        });
+      });
+    }
+
+    trSearch.addEventListener('input', renderTranscript);
+    trFilter.addEventListener('change', renderTranscript);
+    document.querySelectorAll('[data-trmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        trMode = btn.dataset.trmode;
+        document.querySelectorAll('[data-trmode]').forEach(b => b.classList.toggle('active', b === btn));
+        renderTranscript();
+      });
+    });
+
+    const copyAllBtn = document.getElementById('btn-copy-all');
+    copyAllBtn.addEventListener('click', async () => {
+      const { out } = getFilteredTranscript();
+      const blocks = out.map(({ ch, cues }) =>
+        `## Chương ${ch.i}: ${ch.t} (${ch.sl} - ${ch.el})\n[Góc nhìn Feynman]: ${ch.f}\n\n` +
+        (trMode === 'cues'
+          ? cues.map(([s, t]) => `[${fmtSec(s)}] ${t}`).join('\n')
+          : cues.map(([, t]) => t).join(' '))
+      );
+      await navigator.clipboard.writeText(blocks.join('\n\n'));
+      const prev = copyAllBtn.textContent;
+      copyAllBtn.textContent = 'Đã sao chép!';
+      setTimeout(() => { copyAllBtn.textContent = prev; }, 1600);
+    });
+
+    /* =========================================================================
+       8. Boot & Render Loop
+       ========================================================================= */
+    applyTheme(currentTheme, false);
+    resizeRenderer();
+    switchLab('tesseract', false);
+    renderTranscript();
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      if (state.playing) state.time += dt;
+      updateActiveLab(dt);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
